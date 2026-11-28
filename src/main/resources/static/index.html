@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Salesforce Quickstart</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; color: #1b1f24; }
+  main { max-width: 52rem; margin: 1.5rem auto; padding: 0 1rem; }
+  header { background: #0b5cab; color: #fff; }
+  .bar { max-width: 52rem; margin: 0 auto; padding: .6rem 1rem; display: flex; align-items: center; gap: 1rem; }
+  .bar h1 { margin: 0; font-size: 1.2rem; flex: 1; }
+  .bar .who { opacity: .95; display: flex; align-items: center; gap: .5rem; }
+  .bar .who img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #fff; }
+  .bar button { background: #fff; color: #0b5cab; border: 0; border-radius: 4px; font-weight: 600; cursor: pointer; }
+  .config { border: 1px solid #d8dee4; border-radius: 8px; padding: .6rem 1rem; margin-bottom: 1rem; background: #f6f8fa; }
+  .config h2 { margin: 0 0 .3rem; font-size: 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .config dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: 0; }
+  .config dt { font-weight: 600; }
+  .config dd { margin: 0; overflow-wrap: anywhere; }
+  .warn { color: #b3261e; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
+  td, th { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #d8dee4; }
+  code { background: #f1f3f5; padding: .1rem .3rem; border-radius: 3px; }
+  pre { background: #f1f3f5; padding: .75rem; overflow: auto; max-height: 24rem; }
+  button { font: inherit; padding: .3rem .8rem; }
+  .java { font-size: .85rem; white-space: nowrap; }
+  dialog { width: min(60rem, 94vw); max-height: 90vh; padding: 0; border: 1px solid #d8dee4; border-radius: 8px; color: inherit; background: #fff; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg-head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: start; gap: 1rem; padding: .9rem 1.2rem .6rem; background: inherit; border-bottom: 1px solid #d8dee4; }
+  .dlg-head h2 { margin: 0; font-size: 1.15rem; }
+  .dlg-head p { margin: .2rem 0 0; }
+  .dlg-body { padding: .2rem 1.2rem 1.2rem; }
+  .dlg-body h3 { margin: 1.2rem 0 .3rem; font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+  .dlg-body ul { margin: .2rem 0; padding-left: 1.2rem; }
+  .code-cap { display: flex; justify-content: space-between; align-items: center; margin: 1rem 0 .2rem; font-weight: 600; }
+  .code-cap small { font-weight: 400; opacity: .7; margin-left: .5rem; }
+  .code-cap button { font-size: .8rem; padding: .1rem .5rem; }
+  dialog pre { max-height: none; margin: 0; font-size: .82rem; line-height: 1.45; tab-size: 4; }
+  @media (prefers-color-scheme: dark) {
+    dialog { background: #14181d; border-color: #30363d; }
+    .dlg-head { border-color: #30363d; }
+    body { background: #14181d; color: #e6edf3; }
+    header { background: #12315a; }
+    .bar button { background: #e6edf3; color: #12315a; }
+    .config { background: #1b2027; border-color: #30363d; }
+    .warn { color: #ff7b72; }
+    td, th { border-color: #30363d; }
+    code, pre { background: #21262d; }
+    a { color: #58a6ff; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1 id="app-name">Spring Salesforce Quickstart</h1>
+    <span class="who" id="who" hidden><img id="photo" alt="" hidden><span id="who-name"></span></span>
+    <button id="logout" hidden>Log out</button>
+  </div>
+</header>
+<main>
+<section class="config" aria-labelledby="cfg-title">
+  <h2><span id="cfg-title">Configuration</span> <a id="readme" href="https://github.com/jottley/spring-salesforce-quickstart#readme" target="_blank" rel="noopener">README on GitHub</a></h2>
+  <dl id="cfg"><dt>Loading</dt><dd>&hellip;</dd></dl>
+</section>
+<p id="status" hidden></p>
+<p>Two ways to connect. Pick one, log in to Salesforce, then follow the links. Responses are JSON.</p>
+
+<h2>1. Spring Salesforce only</h2>
+<p>The library's own OAuth2 client. <a href="/spring-salesforce/login"><strong>Log in</strong></a> <button class="java" data-ex="login-native">Show Java</button></p>
+<h2>2. Spring Security <code>oauth2Login</code></h2>
+<p>Spring Security logs in; the library makes the API calls. <a href="/spring-security/me"><strong>Log in</strong></a> <button class="java" data-ex="login-security">Show Java</button></p>
+
+<h2>Examples</h2>
+<p>Use the prefix of the flow you logged in with:
+  <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option></select></p>
+<table>
+  <tr><th>Path</th><th>Library feature</th><th>Java</th></tr>
+  <tr><td><a data-p="/me" href="#">/me</a></td><td>User details (<code>userOperations</code>)</td><td><button class="java" data-ex="me">Show Java</button></td></tr>
+  <tr><td><a data-p="/profile" href="#">/profile</a></td><td>Chatter profile (<code>chatterOperations</code>)</td><td><button class="java" data-ex="profile">Show Java</button></td></tr>
+  <tr><td><a data-p="/versions" href="#">/versions</a></td><td>API versions (<code>apiOperations</code>)</td><td><button class="java" data-ex="versions">Show Java</button></td></tr>
+  <tr><td><a data-p="/sobjects" href="#">/sobjects</a></td><td>List sObjects (<code>sObjectsOperations</code>)</td><td><button class="java" data-ex="sobjects">Show Java</button></td></tr>
+  <tr><td><a data-p="/sobjects/Account" href="#">/sobjects/Account</a></td><td>Describe an sObject</td><td><button class="java" data-ex="describe">Show Java</button></td></tr>
+  <tr><td><a data-p="/query" href="#">/query?soql=...</a></td><td>SOQL query, first page (<code>queryOperations</code>)</td><td><button class="java" data-ex="query">Show Java</button></td></tr>
+  <tr><td><a data-p="/query/all-pages" href="#">/query/all-pages?soql=...</a></td><td>SOQL with <code>nextPage</code> paging</td><td><button class="java" data-ex="all-pages">Show Java</button></td></tr>
+  <tr><td><a data-p="/search?q=acme" href="#">/search?q=acme</a></td><td>SOSL search (<code>searchOperations</code>)</td><td><button class="java" data-ex="search">Show Java</button></td></tr>
+  <tr><td><a data-p="/recent" href="#">/recent</a></td><td>Recently viewed (<code>recentOperations</code>)</td><td><button class="java" data-ex="recent">Show Java</button></td></tr>
+  <tr><td><a data-p="/limits" href="#">/limits</a></td><td>Org limits and API usage (<code>limitsOperations</code>)</td><td><button class="java" data-ex="limits">Show Java</button></td></tr>
+  <tr><td><a data-p="/communities" href="#">/communities</a></td><td>Digital Experience sites (<code>connectOperations</code>)</td><td><button class="java" data-ex="communities">Show Java</button></td></tr>
+  <tr><td><a data-p="/apex" href="#">/apex</a></td><td>Custom Apex REST (<code>customApiOperations</code>, needs <code>quickstart.apex-path</code>)</td><td><button class="java" data-ex="apex">Show Java</button></td></tr>
+  <tr><td>Log out <small>(POST, no link)</small></td><td>Revoke the token at Salesforce, then end the session (<code>revokeToken</code>)</td><td><button class="java" data-ex="logout">Show Java</button></td></tr>
+  <tr><td><button id="write">POST /demo/account-lifecycle</button></td><td>Create / update / read / delete an Account (needs <code>quickstart.enable-writes=true</code>; creates and deletes a test record in the org you are logged in to)</td><td><button class="java" data-ex="lifecycle">Show Java</button></td></tr>
+</table>
+<pre id="out">Response appears here.</pre>
+</main>
+
+<dialog id="java-dialog" aria-labelledby="dlg-title">
+  <div class="dlg-head">
+    <div><h2 id="dlg-title"></h2><p id="dlg-summary"></p></div>
+    <button id="dlg-close" aria-label="Close">Close</button>
+  </div>
+  <div class="dlg-body" id="dlg-body"></div>
+</dialog>
+
+<script>
+  const out = document.getElementById('out');
+  // After a login we are redirected here with ?flow=<prefix>
+  const loggedInFlow = new URLSearchParams(location.search).get('flow');
+  if (loggedInFlow === 'spring-salesforce' || loggedInFlow === 'spring-security') {
+    document.getElementById('flow').value = '/' + loggedInFlow;
+    const status = document.getElementById('status');
+    status.textContent = 'Logged in via /' + loggedInFlow + '. Pick an example below.';
+    status.hidden = false;
+  }
+  const xsrf = () => {
+    const t = (document.cookie.match(/XSRF-TOKEN=([^;]+)/) || [])[1];
+    return t ? decodeURIComponent(t) : '';
+  };
+  const flow = () => document.getElementById('flow').value;
+  const show = async (res) => {
+    const text = await res.text();
+    if (res.redirected && res.url.includes('/login')) { out.textContent = 'Not logged in. Use a Log in link above.'; return; }
+    try { out.textContent = res.status + '\n' + JSON.stringify(JSON.parse(text), null, 2); }
+    catch (e) { out.textContent = res.status + '\n' + text; }
+  };
+  document.querySelectorAll('a[data-p]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    fetch(flow() + a.dataset.p, { headers: { Accept: 'application/json' } }).then(show);
+  }));
+  // ---- "Show Java": real source and explanations from /api/examples ----------------------------
+  let examples = null;
+  const dialog = document.getElementById('java-dialog');
+  const el = (tag, text, cls) => {
+    const e = document.createElement(tag);
+    if (text) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  // Text with `backticks` becomes <code> (built with the DOM, so nothing is parsed as HTML)
+  const rich = (tag, text) => {
+    const e = document.createElement(tag);
+    text.split('`').forEach((part, i) => e.append(i % 2 ? el('code', part) : document.createTextNode(part)));
+    return e;
+  };
+  const render = (ex) => {
+    document.getElementById('dlg-title').textContent = ex.title;
+    document.getElementById('dlg-summary').textContent = ex.summary;
+    const body = document.getElementById('dlg-body');
+    body.replaceChildren();
+    body.append(el('h3', 'How it works'));
+    ex.explanation.forEach(t => body.append(rich('p', t)));
+    body.append(el('h3', 'Good to know'));
+    const ul = el('ul');
+    ex.keyPoints.forEach(t => ul.append(rich('li', t)));
+    body.append(ul);
+    body.append(el('h3', 'Code from this project'));
+    ex.snippets.forEach(sn => {
+      const cap = el('div', null, 'code-cap');
+      const label = el('span', sn.caption);
+      label.append(el('small', sn.file));
+      const copy = el('button', 'Copy');
+      copy.addEventListener('click', () => {
+        navigator.clipboard.writeText(sn.code).then(() => { copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy', 1500); });
+      });
+      cap.append(label, copy);
+      const pre = el('pre');
+      pre.append(el('code', sn.code));
+      body.append(cap, pre);
+    });
+    const docs = el('p');
+    const a = el('a', 'Salesforce documentation');
+    a.href = ex.docsUrl; a.target = '_blank'; a.rel = 'noopener';
+    docs.append(el('h3', 'Learn more'), a);
+    body.append(docs);
+  };
+  document.querySelectorAll('button[data-ex]').forEach(b => b.addEventListener('click', async () => {
+    try {
+      if (!examples) examples = await (await fetch('/api/examples', { headers: { Accept: 'application/json' } })).json();
+      render(examples.find(x => x.id === b.dataset.ex));
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    } catch (e) { out.textContent = 'Could not load the Java examples: ' + e; }
+  }));
+  document.getElementById('dlg-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+
+  // ---- header and configuration box, from /api/session -------------------------------------------
+  let sessionFlow = null;
+  const row = (dl, label, value, warn) => {
+    const dd = el('dd');
+    if (Array.isArray(value)) { value.forEach((v, i) => { if (i) dd.append(el('br')); dd.append(el('code', v)); }); }
+    else dd.append(warn ? el('span', value, 'warn') : el('code', value));
+    dl.append(el('dt', label), dd);
+  };
+  fetch('/api/session', { headers: { Accept: 'application/json' } }).then(r => r.json()).then(s => {
+    const c = s.config;
+    document.getElementById('app-name').textContent = c.appName;
+    document.title = c.appName;
+    document.getElementById('readme').href = c.readme;
+    const dl = document.getElementById('cfg');
+    dl.replaceChildren();
+    row(dl, 'Salesforce login host', c.loginUrl);
+    c.clientConfigured ? row(dl, 'Client ID', 'configured (SF_CLIENT_ID)')
+                       : row(dl, 'Client ID', 'NOT configured: set SF_CLIENT_ID and SF_CLIENT_SECRET, then restart', true);
+    row(dl, 'Callback URLs', c.redirectUris);
+    row(dl, 'Scopes', c.scope);
+    row(dl, 'Write demo', c.writesEnabled ? 'enabled' : 'off (quickstart.enable-writes=false)');
+    row(dl, 'Apex REST path', c.apexPath || 'not set (quickstart.apex-path)');
+    if (s.loggedIn) {
+      sessionFlow = s.flow;
+      document.getElementById('flow').value = '/' + s.flow;
+      const who = document.getElementById('who');
+      document.getElementById('who-name').textContent = s.name;
+      const photo = document.getElementById('photo');
+      if (s.hasPhoto) {
+        photo.onload = () => { photo.hidden = false; };
+        photo.src = '/api/session/photo'; // fetched by the server with the user's token
+      }
+      who.hidden = false;
+      document.getElementById('logout').hidden = false;
+    }
+  }).catch(() => { document.getElementById('cfg').textContent = 'Could not load the configuration.'; });
+
+  document.getElementById('logout').addEventListener('click', () => {
+    // Flow 1 has its own endpoint; flow 2 uses Spring Security's /logout
+    const url = (sessionFlow || flow().slice(1)) === 'spring-security' ? '/logout' : '/spring-salesforce/logout';
+    fetch(url, { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
+      .then(() => { location.href = '/'; });
+  });
+  document.getElementById('write').addEventListener('click', () => {
+    fetch(flow() + '/demo/account-lifecycle', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() }
+    }).then(show);
+  });
+</script>
+</body>
+</html>

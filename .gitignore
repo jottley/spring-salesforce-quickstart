@@ -12,3 +12,4 @@ buildNumber.properties
 .settings
 .sts4-cache/
 .vscode/
+*.env
