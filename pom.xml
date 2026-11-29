@@ -3,7 +3,7 @@
 
 	<groupId>org.springframework</groupId>
 	<artifactId>spring-salesforce-quickstart</artifactId>
-	<version>3.1.0-SNAPSHOT</version>
+	<version>3.1.0</version>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>
@@ -150,7 +150,7 @@
 		<url>https://github.com/jottley/spring-salesforce-quickstart</url>
 		<connection>scm:git:git@github.com:jottley/spring-salesforce-quickstart.git</connection>
 		<developerConnection>scm:git:git@github.com:jottley/spring-salesforce-quickstart.git</developerConnection>
-      <tag>HEAD</tag>
+      <tag>v3.1.0</tag>
   </scm>
 
     <repositories>
