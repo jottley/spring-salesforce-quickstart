@@ -55,6 +55,7 @@ Credentials come from environment variables, never from source control:
 | `SF_CLIENT_ID` | Consumer key | none (required) |
 | `SF_CLIENT_SECRET` | Consumer secret | none (required) |
 | `SF_LOGIN_URL` | Login host | `https://login.salesforce.com` |
+| `CANVAS_CONSUMER_SECRET` | Consumer secret of the Canvas app (only for the Canvas page) | none (`/canvas` is off) |
 | `QUICKSTART_ENABLE_WRITES` | Turns on the write demo (creates and deletes a test Account) | `false` |
 
 ```bash
@@ -98,8 +99,107 @@ Use `/spring-salesforce` or `/spring-security` as the prefix. All return JSON.
 
 The write demo is off by default. Enable it with `quickstart.enable-writes=true` (or `QUICKSTART_ENABLE_WRITES=true`) **only for an org where creating and deleting a test Account is acceptable**. The app does not check what kind of org it is (Developer Edition, sandbox, production, ...); that judgment is yours. POSTs need the CSRF token; the landing page's button handles that.
 
+## Canvas app (`/canvas`)
+A third way in: Salesforce calls the app. When a Canvas component loads on a Salesforce page, Salesforce POSTs a `signed_request` to the app's Canvas URL. `/canvas` verifies the signature with `SalesforceCanvasServiceProvider` and shows the user, organization, application, environment, record and links from the request. It needs spring-salesforce 3.0.1 or later.
+
+### What to create in Salesforce
+Four things, in this order. The names below are the ones this quickstart uses; keep them consistent wherever they appear.
+
+**1. A Connected App with Canvas enabled** (Setup, App Manager, New Connected App)
+- Fill in the basic information, and under **API (Enable OAuth Settings)** choose the scopes. They decide what the token in the signed request may do: `api` is enough for the Lightning record lookup below. Salesforce requires a **Callback URL**, but Signed Request never calls it, so any URL in a valid format will do (for example `https://localhost/callback`).
+- Under **Canvas App Settings**, tick *Force.com Canvas* and set:
+  - **Canvas App URL**: `http://localhost:8080/canvas` for local testing (Salesforce allows `http` for localhost only). Any other host must use `https`, for example a deployed copy or a tunnel such as ngrok.
+  - **Access Method**: *Signed Request (POST)*.
+  - **Locations**: tick *Lightning Component* and *Visualforce Page* (add others, such as Chatter Tab, if you use them).
+- Save. The **API Name** (here `Spring_Salesforce_Quickstart`) is what the component and the Visualforce page refer to. The **Consumer Secret** is what signs each request, so it is the value for `CANVAS_CONSUMER_SECRET`.
+
+**2. Access for your users** (Setup, Manage Connected Apps, the app, Edit Policies)
+Set **Permitted Users** to *Admin approved users are pre-authorized*, then assign the app to a profile or permission set that includes your users. Without this, users are asked to approve the app, or it does not load.
+
+**3. A way to show it on a record page**: either or both of the following.
+
+*Lightning component* (Developer Console or VS Code, Aura bundle). `force:canvasApp` is an Aura component, so the wrapper is Aura. The controller passes the record's id and object name to the Canvas app as parameters:
+
+```xml
+<!-- SpringSalesforceCanvas.cmp -->
+<aura:component implements="flexipage:availableForRecordHome,force:hasRecordId,force:hasSObjectName,forceCommunity:availableForAllPageTypes">
+    <aura:attribute name="canvasParameters" type="string" access="global"/>
+    <aura:handler name="init" value="{!this}" action="{!c.doInit}"/>
+    <force:canvasApp developerName="Spring_Salesforce_Quickstart" height="450px" width="1300px" parameters="{!v.canvasParameters}"/>
+</aura:component>
+```
+
+```javascript
+// SpringSalesforceCanvasController.js
+({
+    doInit : function(cmp, evt, helper) {
+        var recordId = cmp.get("v.recordId");
+        var sObjectName = cmp.get("v.sObjectName");
+        cmp.set("v.canvasParameters", JSON.stringify({
+            recordId: recordId,
+            type: sObjectName
+        }));
+    }
+})
+```
+
+- `force:hasRecordId` and `force:hasSObjectName` give the component the record's id and object name; `flexipage:availableForRecordHome` lets you drop it on a record page.
+- `developerName` is the Connected App's API Name.
+- The parameters must be a JSON **string**, and the names `recordId` and `type` are the ones this quickstart reads from `environment.parameters`.
+
+*Visualforce page* (Setup, Visualforce Pages, New):
+
+```xml
+<apex:page docType="html-5.0" standardController="Account">
+     <apex:canvasApp id="AlfCanvas3" applicationName="Spring_Salesforce_Quickstart" width="100%" height="450px" scrolling="auto"/>
+</apex:page>
+```
+
+- `standardController="Account"` is what makes the page available on Account records. Use another object to show it on that object.
+- `applicationName` is the Connected App's name (here its API Name).
+
+**4. Place it on the record page**
+- *Lightning component*: open an Account record, choose Setup (gear), **Edit Page**, drag your component (here *SpringSalesforceCanvas*) from the Custom list onto the page, then **Save** and **Activate**.
+- *Visualforce page*: tick **Available for Lightning Experience, Experience Builder, and the mobile app** on the page's definition, then in Lightning App Builder drag the **Visualforce** component onto the page and choose the page. In Salesforce Classic, use the page layout editor's **Visualforce Pages** section instead.
+
+### What the app receives
+Where the component is shown changes what the signed request carries:
+
+| | Visualforce page | Lightning component |
+|---|---|---|
+| `displayLocation` | `Visualforce` | `Aura` |
+| Record in the request (`environment.record`) | the full record, every field the user can see | empty (`{}`) |
+| `environment.parameters` | empty | whatever the component passed (`recordId`, `type`) |
+| How `/canvas` gets the record | shows it as sent | reads it with `getApi()`, using `recordId` and `type` |
+
+### Try it
+1. Start the app with the Canvas app's consumer secret, which is not necessarily the same as `SF_CLIENT_SECRET`:
+   ```bash
+   export CANVAS_CONSUMER_SECRET=<canvas app consumer secret>
+   mvn spring-boot:run
+   ```
+2. Open an Account record page that has the component or the Visualforce page. The Canvas section shows the verified request. Opening `/canvas` directly in a browser only explains how it is meant to be used, since only Salesforce can supply a valid POST.
+
+If it does not work:
+
+| Symptom | Likely cause |
+|---|---|
+| The component area stays blank | The Canvas App URL is not reachable from your browser, or is `http` on a host other than localhost |
+| "App not authorized" or an approval prompt | The user's profile or permission set is not assigned to the Connected App |
+| The page says the request could not be verified (403) | `CANVAS_CONSUMER_SECRET` is not the consumer secret of this Connected App |
+| The page says Canvas is not configured (503) | `CANVAS_CONSUMER_SECRET` is not set |
+| Lightning shows "Could not read the record" | The Connected App's scopes do not include `api`, or the user cannot read that object |
+
+To compare what Salesforce sent with what the page shows, turn on debug logging for the controller and each verified request is logged as formatted JSON, with the OAuth and refresh tokens replaced by `[redacted]`:
+```bash
+mvn spring-boot:run -Dspring-boot.run.arguments=--logging.level.org.springframework.social.salesforce.quickstart.CanvasController=DEBUG
+```
+(or uncomment the matching line in `application.properties`). It contains names and email addresses, so leave it off outside debugging.
+
+The page never shows the OAuth or refresh tokens, and escapes every value it displays. `/canvas` has its own security rules, because Salesforce sends no CSRF token and shows the page in an iframe: CSRF is off for that path only, and a `frame-ancestors` policy for Salesforce's domains replaces `X-Frame-Options: DENY`. The rest of the app keeps the strict defaults. See **Show Java** on the home page for the code.
+
 ## Show Java
-Every example, the two logins and the logout have a **Show Java** button. It opens an explanation, some things to watch for, and the Java behind the example, with a Copy button and a link to the Salesforce docs.
+Every example, the two logins, the Canvas app and the logout have a **Show Java** button. It opens an explanation, some things to watch for, and the Java behind the example, with a Copy button and a link to the Salesforce docs.
 
 The code is not copied into the page. [SourceSnippets](src/main/java/org/springframework/social/salesforce/quickstart/SourceSnippets.java) reads it from this project's own source by method name, so what you see is what runs. The text lives in [ExampleCatalog](src/main/java/org/springframework/social/salesforce/quickstart/ExampleCatalog.java); a test fails if a method it names is renamed or removed. To add an example, add a method to `SalesforceExamples`, an entry to the catalog, and a button with a matching `data-ex` in `index.html`.
 
