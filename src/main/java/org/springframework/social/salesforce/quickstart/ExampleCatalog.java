@@ -212,6 +212,29 @@ final class ExampleCatalog {
                         List.of(new Ref(EXAMPLES, "accountLifecycle", "Create, update, read and delete")),
                         REST + "dome_sobject_retrieve.htm"),
                 new Example(
+                        "canvas",
+                        "Receive a Salesforce Canvas app request",
+                        "Verify the signed request Salesforce POSTs when a Canvas component loads, then show what it carries.",
+                        List.of(
+                                "When a Canvas component loads, Salesforce POSTs a form field named `signed_request` to your Canvas URL, from an iframe on a Salesforce page. The value is a signature, a period, and the request details, both Base64 encoded.",
+                                "`new SalesforceCanvasServiceProvider(signedRequest, secret)` checks the HMAC-SHA256 signature with the Canvas app's consumer secret first, and only then reads the details. A forged or altered request throws `SecurityException`. `getCanvasRequest()` returns the decoded `CanvasRequest`: user, organization, application, environment, links and client.",
+                                "Where the component is shown changes what the request carries. In Visualforce it includes the record's properties, which the page shows as sent. In Lightning (`displayLocation` is `aura`) it carries only the record's id and object name, in the `recordId` and `type` parameters, so `getApi()` builds a client from the request's token and the record is read from Salesforce.",
+                                "The request is the login. There is no session and no redirect: the page is the response to the POST. The same provider can also build a `Salesforce` client from the request's token with `getApi()`."),
+                        List.of(
+                                "The signature proves the request came from Salesforce, not that the text in it is safe. Names and record fields are escaped before they go into the page.",
+                                "Use the consumer secret of the Connected App that has Canvas enabled. It is `CANVAS_CONSUMER_SECRET`, and may differ from `SF_CLIENT_SECRET`.",
+                                "Salesforce cannot send a CSRF token, and the page is shown in Salesforce's iframe. So `/canvas` has its own security rules: CSRF off for that path only, and a `frame-ancestors` policy instead of `X-Frame-Options: DENY`.",
+                                "The OAuth and refresh tokens in the request are never displayed or logged.",
+                                "The library checks the signature but not the age of the request, so a captured request could be replayed. Salesforce documents `issuedAt` as for internal use only, so do not build an age check on it. The page shows it as sent, labelled accordingly. Serve `/canvas` over https and keep the consumer secret private.",
+                                "Salesforce accepts an `http://localhost` Canvas URL for local testing. Any other host must use https."),
+                        List.of(
+                                new Ref("CanvasController.java", "canvas", "Verify the signed request and show it"),
+                                new Ref("CanvasController.java", "record", "Which record is the component on?"),
+                                new Ref("CanvasRecords.java", "sentWithRequest", "Visualforce: the record Salesforce sent (environment.record)"),
+                                new Ref("CanvasRecords.java", "fetch", "Lightning: read the record with getApi()"),
+                                new Ref("SecurityConfig.java", "canvasSecurityFilterChain", "Security rules for /canvas")),
+                        "https://developer.salesforce.com/docs/atlas.en-us.platform_connect.meta/platform_connect/canvas_framework_intro.htm"),
+                new Example(
                         "logout",
                         "Log out and revoke tokens",
                         "End the session and revoke the Salesforce token.",
