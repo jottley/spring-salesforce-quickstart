@@ -72,6 +72,9 @@
 <h2>2. Spring Security <code>oauth2Login</code></h2>
 <p>Spring Security logs in; the library makes the API calls. <a href="/spring-security/me"><strong>Log in</strong></a> <button class="java" data-ex="login-security">Show Java</button></p>
 
+<h2>3. Salesforce Canvas app</h2>
+<p>A different kind of entry: Salesforce itself calls the app. Create a Connected App with Canvas enabled, set its Canvas URL to this app's <code>/canvas</code> (<code>http://localhost:8080/canvas</code> works for local testing; any other host needs https), and place the component on a page. Salesforce POSTs a signed request there, and the app verifies it and shows what it carries. There is no link to click, because only Salesforce can call it. <button class="java" data-ex="canvas">Show Java</button></p>
+
 <h2>Examples</h2>
 <p>Use the prefix of the flow you logged in with:
   <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option></select></p>
@@ -207,6 +210,7 @@
     row(dl, 'Scopes', c.scope);
     row(dl, 'Write demo', c.writesEnabled ? 'enabled' : 'off (quickstart.enable-writes=false)');
     row(dl, 'Apex REST path', c.apexPath || 'not set (quickstart.apex-path)');
+    row(dl, 'Canvas secret', c.canvasConfigured ? 'configured (CANVAS_CONSUMER_SECRET)' : 'not set (CANVAS_CONSUMER_SECRET); /canvas is off');
     if (s.loggedIn) {
       sessionFlow = s.flow;
       document.getElementById('flow').value = '/' + s.flow;

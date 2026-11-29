@@ -2,6 +2,9 @@ package org.springframework.social.salesforce.quickstart;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.salesforce.connect.SalesforceServiceProvider;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -24,7 +27,36 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 @Configuration
 public class SecurityConfig {
 
+    /** Pages that may frame the Canvas App: Salesforce's own domains. */
+    private static final String CANVAS_FRAME_ANCESTORS =
+            "frame-ancestors 'self' https://*.salesforce.com https://*.force.com"
+                    + " https://*.salesforce-setup.com https://*.visualforce.com";
+
+    /**
+     * Rules for {@code /canvas}, which Salesforce POSTs to from an iframe.
+     *
+     * <ul>
+     *   <li>CSRF is off for this path only: Salesforce cannot send our token, and the request is
+     *       authenticated by its HMAC signature instead.
+     *   <li>The default {@code X-Frame-Options: DENY} would stop Salesforce showing the page, so it
+     *       is replaced by a {@code frame-ancestors} policy naming Salesforce's domains.
+     *   <li>No session is created: a third-party iframe cannot rely on cookies anyway.
+     * </ul>
+     */
     @Bean
+    @Order(1)
+    public SecurityFilterChain canvasSecurityFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/canvas", "/canvas/**")
+                .authorizeHttpRequests(authz -> authz.anyRequest().permitAll())
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers.frameOptions(frame -> frame.disable())
+                        .addHeaderWriter(new ContentSecurityPolicyHeaderWriter(CANVAS_FRAME_ANCESTORS)));
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             ClientRegistrationRepository clients,

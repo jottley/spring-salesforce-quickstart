@@ -40,7 +40,8 @@ public class SessionController {
             @Value("${spring.salesforce.redirect-uri}") String redirectUri,
             @Value("${spring.security.oauth2.client.registration.salesforce.scope}") String scope,
             @Value("${quickstart.enable-writes}") boolean writes,
-            @Value("${quickstart.apex-path:}") String apexPath) {
+            @Value("${quickstart.apex-path:}") String apexPath,
+            @Value("${quickstart.canvas.consumer-secret:}") String canvasSecret) {
         this.photos = photos;
         this.authorizedClients = authorizedClients;
         config.put("appName", appName);
@@ -50,6 +51,7 @@ public class SessionController {
         config.put("scope", scope.replace(",", " "));
         config.put("writesEnabled", writes);
         config.put("apexPath", apexPath);
+        config.put("canvasConfigured", !canvasSecret.isBlank());
         config.put("readme", README);
     }
 
