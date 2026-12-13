@@ -65,7 +65,7 @@
   <dl id="cfg"><dt>Loading</dt><dd>&hellip;</dd></dl>
 </section>
 <p id="status" hidden></p>
-<p>Two ways to connect. Pick one, log in to Salesforce, then follow the links. Responses are JSON.</p>
+<p>Two ways to log in a user. Pick one, log in to Salesforce, then follow the links. Responses are JSON.</p>
 
 <h2>1. Spring Salesforce only</h2>
 <p>The library's own OAuth2 client. <a href="/spring-salesforce/login"><strong>Log in</strong></a> <button class="java" data-ex="login-native">Show Java</button></p>
@@ -74,6 +74,16 @@
 
 <h2>3. Salesforce Canvas app</h2>
 <p>A different kind of entry: Salesforce itself calls the app. Create a Connected App with Canvas enabled, set its Canvas URL to this app's <code>/canvas</code> (<code>http://localhost:8080/canvas</code> works for local testing; any other host needs https), and place the component on a page. Salesforce POSTs a signed request there, and the app verifies it and shows what it carries. There is no link to click, because only Salesforce can call it. <button class="java" data-ex="canvas">Show Java</button></p>
+
+<h2>4. Client credentials (no login)</h2>
+<p>Server-to-server: the app calls Salesforce as its run-as user, with no login. Off unless <code>QUICKSTART_ENABLE_CLIENT_CREDENTIALS=true</code> and the app's key and secret are set, because anyone who can reach this app could otherwise read that user's data. The two rows need two different Salesforce apps: one that requires DPoP refuses plain Bearer requests.</p>
+<table>
+  <tr><th>Path</th><th>What it shows</th><th>Java</th></tr>
+  <tr><td><a data-abs="/client-credentials/token" href="#">/client-credentials/token</a></td><td>Plain Bearer token: type, scope and instance URL (never the token)</td><td><button class="java" data-ex="client-credentials">Show Java</button></td></tr>
+  <tr><td><a data-abs="/client-credentials/limits" href="#">/client-credentials/limits</a></td><td>A call with it (also <code>/versions</code>, <code>/query</code>)</td><td></td></tr>
+  <tr><td><a data-abs="/dpop/token" href="#">/dpop/token</a></td><td>DPoP-bound token: type, scope, instance URL and the key's thumbprint</td><td><button class="java" data-ex="dpop">Show Java</button></td></tr>
+  <tr><td><a data-abs="/dpop/limits" href="#">/dpop/limits</a></td><td>A call signed with DPoP (also <code>/versions</code>, <code>/query</code>)</td><td></td></tr>
+</table>
 
 <h2>Examples</h2>
 <p>Use the prefix of the flow you logged in with:
@@ -131,6 +141,10 @@
     e.preventDefault();
     fetch(flow() + a.dataset.p, { headers: { Accept: 'application/json' } }).then(show);
   }));
+  document.querySelectorAll('a[data-abs]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    fetch(a.dataset.abs, { headers: { Accept: 'application/json' } }).then(show);
+  }));
   // ---- "Show Java": real source and explanations from /api/examples ----------------------------
   let examples = null;
   const dialog = document.getElementById('java-dialog');
@@ -172,7 +186,7 @@
       body.append(cap, pre);
     });
     const docs = el('p');
-    const a = el('a', 'Salesforce documentation');
+    const a = el('a', 'Documentation');
     a.href = ex.docsUrl; a.target = '_blank'; a.rel = 'noopener';
     docs.append(el('h3', 'Learn more'), a);
     body.append(docs);
@@ -210,6 +224,7 @@
     row(dl, 'Scopes', c.scope);
     row(dl, 'Write demo', c.writesEnabled ? 'enabled' : 'off (quickstart.enable-writes=false)');
     row(dl, 'Apex REST path', c.apexPath || 'not set (quickstart.apex-path)');
+    row(dl, 'Client credentials', c.clientCredentialsEnabled ? 'enabled (plain: ' + (c.clientCredentialsConfigured ? 'configured' : 'SF_CC_CLIENT_ID/SECRET not set') + '; DPoP: ' + (c.dpopConfigured ? 'configured' : 'SF_DPOP_CLIENT_ID/SECRET not set') + ')' : 'off (QUICKSTART_ENABLE_CLIENT_CREDENTIALS)');
     row(dl, 'Canvas secret', c.canvasConfigured ? 'configured (CANVAS_CONSUMER_SECRET)' : 'not set (CANVAS_CONSUMER_SECRET); /canvas is off');
     if (s.loggedIn) {
       sessionFlow = s.flow;

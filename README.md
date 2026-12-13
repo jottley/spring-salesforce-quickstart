@@ -5,7 +5,7 @@ A runnable Spring Boot app that shows how to use **[Spring Salesforce](https://g
 - Library: [github.com/jottley/spring-salesforce](https://github.com/jottley/spring-salesforce) (its README covers every operation, the OAuth client and the exceptions)
 - This project: [github.com/jottley/spring-salesforce-quickstart](https://github.com/jottley/spring-salesforce-quickstart)
 
-It demonstrates **both** supported ways to connect:
+It demonstrates **both** supported ways to log a user in, plus two server-to-server examples with no login (see [Client credentials](#4-client-credentials-no-login)):
 
 | | Flow 1: Spring Salesforce only | Flow 2: Spring Security |
 |---|---|---|
@@ -78,6 +78,27 @@ mvn spring-boot:run
 5. Log out with the header button. The tokens are revoked at Salesforce and the session ends.
 
 If something fails, the response box shows the status code. `401` means you are not logged in for that flow; the other library errors map to `403`, `404`, `429` and so on ([ApiExceptionHandler](src/main/java/org/springframework/social/salesforce/quickstart/ApiExceptionHandler.java)).
+
+## 4. Client credentials (no login)
+Server-to-server: the app asks Salesforce for a token with its own key and secret and calls the API as the app's run-as user. Two examples, each under its own prefix:
+
+| Prefix | Token | Needs |
+|---|---|---|
+| `/client-credentials/**` | plain Bearer | an app with the client credentials flow enabled and a run-as user |
+| `/dpop/**` | DPoP-bound ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)) | an app that **requires DPoP**; needs Spring Salesforce 3.1.1 or later |
+
+Each has `/token` (type, scope, instance URL, and for DPoP the key's thumbprint; never the token), `/limits`, `/versions` and `/query`. They need **two different Salesforce apps**: an app that requires DPoP refuses plain Bearer requests. Both flows need your My Domain as `SF_LOGIN_URL`, because the client credentials flow is not available on `login.salesforce.com`.
+
+They are **off by default**, because there is no login: anyone who can reach this app would read the run-as user's data. To use them:
+
+| Variable | Meaning |
+|---|---|
+| `QUICKSTART_ENABLE_CLIENT_CREDENTIALS` | `true` to turn both on (default `false`) |
+| `SF_CC_CLIENT_ID`, `SF_CC_CLIENT_SECRET` | The plain app's key and secret |
+| `SF_DPOP_CLIENT_ID`, `SF_DPOP_CLIENT_SECRET` | The DPoP app's key and secret |
+| `SF_CC_SCOPE` | Optional scope to request |
+
+An example whose key and secret are missing stays off (404). The DPoP example keeps its key pair in memory, one per run; the library stores nothing, so keeping a key or token between runs is up to your app. Click **Show Java** on either row of the home page for the code.
 
 ## Endpoints
 Use `/spring-salesforce` or `/spring-security` as the prefix. All return JSON.
@@ -212,9 +233,6 @@ The code is not copied into the page. [SourceSnippets](src/main/java/org/springf
 - **Revoke on logout.** Both logouts call `revokeToken` (the refresh token, which also revokes its access tokens) before ending the session. A failed revoke is logged and ignored so it can't block the logout.
 - **Handle the exception hierarchy** in one place: [ApiExceptionHandler](src/main/java/org/springframework/social/salesforce/quickstart/ApiExceptionHandler.java).
 - **Least privilege scopes** (`api refresh_token`, not `full`).
-
-## Server-to-server (client credentials)
-No user is involved, so there is no login flow in this app. See the [Spring Salesforce README](https://github.com/jottley/spring-salesforce#client-credentials-flow) for the `clientCredentialsAccess` setup.
 
 ## Tests
 `mvn test` runs without a Salesforce org: unit tests against a mocked `Salesforce`, and web tests that boot the app with dummy credentials.

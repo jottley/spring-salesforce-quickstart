@@ -24,6 +24,8 @@ final class ExampleCatalog {
   private static final String EXAMPLES = "SalesforceExamples.java";
   private static final String NATIVE = "SpringSalesforceController.java";
   private static final String SECURITY = "SpringSecurityController.java";
+  private static final String CC = "ClientCredentialsApi.java";
+  private static final String DPOP = "DPoPClientCredentialsApi.java";
   private static final String REST =
       "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/";
 
@@ -237,6 +239,42 @@ final class ExampleCatalog {
                 "Failures raise exceptions such as `InsufficientPermissionException` or `SalesforceRequestException`."),
             List.of(new Ref(EXAMPLES, "accountLifecycle", "Create, update, read and delete")),
             REST + "dome_sobject_retrieve.htm"),
+        new Example(
+            "client-credentials",
+            "Client credentials (no login)",
+            "Server-to-server: the app asks Salesforce for a token with its own key and secret. No user logs in.",
+            List.of(
+                "`clientCredentialsAccess(scope)` posts the app's key and secret to the token endpoint and returns an `AccessGrant`. There is no redirect and no refresh token.",
+                "Every call then runs as the app's \"run-as\" user, chosen when the Connected or External Client App was set up. The token belongs to the whole application, so one is kept in `ClientCredentialsApi` and shared.",
+                "When Salesforce rejects the token it has expired. There is nothing to refresh, so `call` asks again and retries once."),
+            List.of(
+                "The flow works only against your My Domain URL, not `login.salesforce.com`.",
+                "Nobody logs in, so these endpoints would let anyone who can reach this app read the run-as user's data. They are off unless `QUICKSTART_ENABLE_CLIENT_CREDENTIALS=true` and the app's key and secret are set.",
+                "An app that requires DPoP refuses this plain Bearer flow. See the DPoP example for that case.",
+                "The token is never returned in a response; `/token` shows only its type, scope and instance URL."),
+            List.of(
+                new Ref(CC, "token", "Ask Salesforce for a token, once"),
+                new Ref(CC, "api", "Build the API client"),
+                new Ref(CC, "call", "Run a call, replacing an expired token")),
+            "https://help.salesforce.com/s/articleView?id=sf.remoteaccess_oauth_flows.htm"),
+        new Example(
+            "dpop",
+            "Client credentials with DPoP",
+            "The same flow for an app that requires DPoP (RFC 9449): the token is bound to a key this application holds, and every request carries a proof signed with it.",
+            List.of(
+                "`DPoPBinding.generate()` creates a P-256 key pair. Pass it to `clientCredentialsAccess(scope, binding)`: the library signs the token request, answers Salesforce's nonce challenge, and throws `DPoPException` if the token that comes back is not DPoP-bound.",
+                "`getApi(token, instanceUrl, binding)` builds a `Salesforce` that sends `Authorization: DPoP` and a new proof on every request, and never a Bearer header. When Salesforce rejects a proof because the nonce is stale, the library gets a new nonce and retries once.",
+                "This example keeps the key in memory, one per application. The library stores nothing: keeping a key, token or nonce between runs is up to you. `/token` shows the key's thumbprint, which identifies it without revealing it."),
+            List.of(
+                "Use the binding that the token was issued to. A Bearer call with a DPoP-bound token looks like an expired session (`INVALID_SESSION_ID`), which would send a refresh-on-401 loop the wrong way.",
+                "DPoP needs a My Domain URL, and the app must be set to require it. A different app from the plain example is needed, because a DPoP-requiring app refuses plain Bearer requests.",
+                "Treat the private key like a client secret: never log it or return it. `DPoPBinding.toString()` never shows key material.",
+                "Same safety switch as the plain example: off unless `QUICKSTART_ENABLE_CLIENT_CREDENTIALS=true` and `SF_DPOP_CLIENT_ID` / `SF_DPOP_CLIENT_SECRET` are set."),
+            List.of(
+                new Ref(DPOP, "token", "Get a DPoP-bound token"),
+                new Ref(DPOP, "api", "Build a client that signs every request"),
+                new Ref(DPOP, "call", "Run a call, replacing a rejected token")),
+            "https://www.rfc-editor.org/rfc/rfc9449"),
         new Example(
             "canvas",
             "Receive a Salesforce Canvas app request",

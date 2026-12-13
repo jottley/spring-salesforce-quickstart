@@ -54,7 +54,10 @@ public class SessionController {
       @Value("${spring.security.oauth2.client.registration.salesforce.scope}") String scope,
       @Value("${quickstart.enable-writes}") boolean writes,
       @Value("${quickstart.apex-path:}") String apexPath,
-      @Value("${quickstart.canvas.consumer-secret:}") String canvasSecret) {
+      @Value("${quickstart.canvas.consumer-secret:}") String canvasSecret,
+      @Value("${quickstart.client-credentials.enabled}") boolean ccEnabled,
+      @Value("${quickstart.client-credentials.client-id}") String ccClientId,
+      @Value("${quickstart.dpop.client-id}") String dpopClientId) {
     this.photos = photos;
     this.authorizedClients = authorizedClients;
     config.put("appName", appName);
@@ -67,6 +70,9 @@ public class SessionController {
     config.put("writesEnabled", writes);
     config.put("apexPath", apexPath);
     config.put("canvasConfigured", !canvasSecret.isBlank());
+    config.put("clientCredentialsEnabled", ccEnabled);
+    config.put("clientCredentialsConfigured", !ccClientId.isBlank());
+    config.put("dpopConfigured", !dpopClientId.isBlank());
     config.put("readme", README);
   }
 
