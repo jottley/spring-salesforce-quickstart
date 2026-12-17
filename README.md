@@ -86,6 +86,7 @@ Server-to-server: the app asks Salesforce for a token with its own key and secre
 |---|---|---|
 | `/client-credentials/**` | plain Bearer | an app with the client credentials flow enabled and a run-as user |
 | `/dpop/**` | DPoP-bound ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)) | an app that **requires DPoP**; needs Spring Salesforce 3.1.1 or later |
+| `/dpop-spring/**` | DPoP-bound, through Spring Security's `OAuth2AuthorizedClientManager` | the same DPoP app as `/dpop/**` |
 
 Each has `/token` (type, scope, instance URL, and for DPoP the key's thumbprint; never the token), `/limits`, `/versions` and `/query`. They need **two different Salesforce apps**: an app that requires DPoP refuses plain Bearer requests. Both flows need your My Domain as `SF_LOGIN_URL`, because the client credentials flow is not available on `login.salesforce.com`.
 
@@ -98,7 +99,7 @@ They are **off by default**, because there is no login: anyone who can reach thi
 | `SF_DPOP_CLIENT_ID`, `SF_DPOP_CLIENT_SECRET` | The DPoP app's key and secret |
 | `SF_CC_SCOPE` | Optional scope to request |
 
-An example whose key and secret are missing stays off (404). The DPoP example keeps its key pair in memory, one per run; the library stores nothing, so keeping a key or token between runs is up to your app. Click **Show Java** on either row of the home page for the code.
+An example whose key and secret are missing stays off (404). The DPoP example keeps its key pair in memory, one per run; the library stores nothing, so keeping a key or token between runs is up to your app. Click **Show Java** on either row of the home page for the code. `/dpop-spring/**` does the same as `/dpop/**` with Spring Security getting and keeping the token (the library adds DPoP, which Spring Security does not have on the client side) and shares the DPoP app's variables.
 
 ## Endpoints
 Use `/spring-salesforce` or `/spring-security` as the prefix. All return JSON.

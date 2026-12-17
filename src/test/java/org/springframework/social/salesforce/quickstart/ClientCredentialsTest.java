@@ -62,7 +62,12 @@ class ClientCredentialsTest {
   void offByDefault() throws Exception {
     for (String path :
         new String[] {
-          "/client-credentials/token", "/client-credentials/limits", "/dpop/token", "/dpop/limits"
+          "/client-credentials/token",
+          "/client-credentials/limits",
+          "/dpop/token",
+          "/dpop/limits",
+          "/dpop-spring/token",
+          "/dpop-spring/limits"
         }) {
       mvc.perform(get(path)).andExpect(status().isNotFound());
     }

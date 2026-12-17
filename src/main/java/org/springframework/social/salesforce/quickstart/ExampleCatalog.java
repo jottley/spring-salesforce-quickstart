@@ -26,6 +26,7 @@ final class ExampleCatalog {
   private static final String SECURITY = "SpringSecurityController.java";
   private static final String CC = "ClientCredentialsApi.java";
   private static final String DPOP = "DPoPClientCredentialsApi.java";
+  private static final String DPOP_SPRING = "DPoPSpringSecurityApi.java";
   private static final String REST =
       "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/";
 
@@ -274,6 +275,30 @@ final class ExampleCatalog {
                 new Ref(DPOP, "token", "Get a DPoP-bound token"),
                 new Ref(DPOP, "api", "Build a client that signs every request"),
                 new Ref(DPOP, "call", "Run a call, replacing a rejected token")),
+            "https://www.rfc-editor.org/rfc/rfc9449"),
+        new Example(
+            "dpop-spring",
+            "Client credentials with DPoP, using Spring Security",
+            "The DPoP example again, with Spring Security's authorized client manager getting and keeping the token. Spring Security has no client-side DPoP, so the library adds it.",
+            List.of(
+                "Register the client as usual (`client_credentials`, `client_secret_post`, the My Domain token URI) and build an `OAuth2AuthorizedClientManager`. The one change is the provider's token response client: `DPoPClientCredentialsTokenResponseClient` signs the token request with the registration's key, answers Salesforce's nonce challenge, and throws `DPoPException` if the token is not DPoP-bound.",
+                "`manager.authorize(...)` sends a token request only when there is no unexpired token, so there is no token field to keep. `SalesforceDPoP.api(authorizedClient)` then builds a `Salesforce` that sends `Authorization: DPoP` and a new proof on every request, and never a Bearer header.",
+                "Share one `DPoPBindings` and one nonce store between the two classes: the token is bound to the registration's key, and the first REST call reuses the nonce the token endpoint issued. When a nonce is stale the library gets a new one and retries once."),
+            List.of(
+                "Spring Security's authorized client drops the token response's `instance_url`, so `api(client)` uses the origin of the token URI, which is the My Domain URL. Pass the instance URL as a second argument if yours differs.",
+                "`InMemoryDPoPBindings` keeps one key per registration in memory: a restart means a new key and a new token. That is fine for client credentials; implement `DPoPBindings` to keep keys elsewhere.",
+                "`spring-security-oauth2-client` is an optional dependency of the library, built against Spring Security 7.0 and tested against 7.2. This app brings its own.",
+                "Same app and safety switch as the native DPoP example: off unless `QUICKSTART_ENABLE_CLIENT_CREDENTIALS=true` and `SF_DPOP_CLIENT_ID` / `SF_DPOP_CLIENT_SECRET` are set."),
+            List.of(
+                new Ref(
+                    DPOP_SPRING,
+                    "registration",
+                    "Register the Salesforce app as a Spring Security client"),
+                new Ref(DPOP_SPRING, "manager", "Give the manager the DPoP token response client"),
+                new Ref(
+                    DPOP_SPRING, "token", "Get the authorized client (a token only when needed)"),
+                new Ref(DPOP_SPRING, "api", "Build a client that signs every request"),
+                new Ref(DPOP_SPRING, "call", "Run a call, replacing a rejected token")),
             "https://www.rfc-editor.org/rfc/rfc9449"),
         new Example(
             "canvas",
