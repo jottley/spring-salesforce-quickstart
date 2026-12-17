@@ -37,6 +37,8 @@ import org.springframework.web.server.ResponseStatusException;
     properties = {
       "SF_CLIENT_ID=test-key",
       "SF_CLIENT_SECRET=test-secret",
+      // Configured, so the DPoP login answers 401 (not logged in) instead of 503 (switched off)
+      "quickstart.dpop.client-id=test-dpop-key",
       // Pinned so a developer's own SF_LOGIN_URL / QUICKSTART_ENABLE_WRITES cannot change the
       // results
       "quickstart.salesforce.login-url=https://login.salesforce.com",
@@ -89,6 +91,26 @@ class QuickstartWebTest {
   void homePageShowsLoginLinksAndExamples() throws Exception {
     String html = mvc.perform(get("/index.html")).andReturn().getResponse().getContentAsString();
     assertThat(html).contains("/spring-salesforce/login", "/spring-security/me", "flow");
+  }
+
+  @Test
+  void everyExampleIsAlsoAvailableForTheDPoPLogin() throws Exception {
+    // Not logged in: a mapping that exists answers 401, a missing one 404
+    for (String path :
+        new String[] {
+          "/me", "/profile", "/versions", "/sobjects", "/sobjects/Account", "/query",
+          "/query/all-pages", "/search?q=acme", "/recent", "/limits", "/communities", "/apex"
+        }) {
+      mvc.perform(get("/dpop-code" + path)).andExpect(status().isUnauthorized());
+    }
+  }
+
+  @Test
+  void dpopWritesStayBehindTheSwitch() throws Exception {
+    // Without a login there is nothing to write with; with one, accountLifecycle itself refuses
+    // unless quickstart.enable-writes=true (see SalesforceExamplesTest)
+    mvc.perform(post("/dpop-code/demo/account-lifecycle").with(csrf()))
+        .andExpect(status().isUnauthorized());
   }
 
   @Test

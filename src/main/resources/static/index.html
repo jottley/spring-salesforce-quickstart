@@ -31,7 +31,6 @@
   .card .more { font-size: .85rem; display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: center; padding-top: .4rem; border-top: 1px dashed #d8dee4; }
   .btn { display: inline-block; background: #0b5cab; color: #fff; text-decoration: none; padding: .3rem .8rem; border-radius: 4px; font-weight: 600; }
   .muted { opacity: .7; font-size: .9rem; }
-  tr.na { opacity: .35; }
   .state { font-size: .85rem; }
   h2.section { margin: 1.5rem 0 .3rem; font-size: 1.1rem; }
   table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
@@ -120,8 +119,8 @@
   <h2 class="section">Try the API</h2>
   <p>Use the prefix of the flow you logged in with:
     <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option><option value="/dpop-code">/dpop-code</option></select>
-    <span class="muted" id="flow-note"></span></p>
-  <table id="api-table">
+</p>
+  <table>
     <tr><th>Path</th><th>Library feature</th><th>Java</th></tr>
     <tr><td><a data-p="/me" href="#">/me</a></td><td>User details (<code>userOperations</code>)</td><td><button class="java" data-ex="me">Show Java</button></td></tr>
     <tr><td><a data-p="/profile" href="#">/profile</a></td><td>Chatter profile (<code>chatterOperations</code>)</td><td><button class="java" data-ex="profile">Show Java</button></td></tr>
@@ -221,19 +220,6 @@
   const initialTab = location.hash.slice(1);
   if (['user', 'server', 'canvas'].includes(initialTab)) selectTab(initialTab);
 
-  // The DPoP login supports only a few of the example endpoints; dim the rest
-  const DPOP_CODE_PATHS = ['/me', '/versions', '/query', '/limits'];
-  const updateFlowRows = () => {
-    const dpop = flow() === '/dpop-code';
-    document.querySelectorAll('#api-table a[data-p]').forEach(a => {
-      const path = a.dataset.p.split('?')[0];
-      a.closest('tr').classList.toggle('na', dpop && !DPOP_CODE_PATHS.includes(path));
-    });
-    document.getElementById('flow-note').textContent = dpop ? 'The DPoP login supports /me, /versions, /query and /limits.' : '';
-  };
-  document.getElementById('flow').addEventListener('change', updateFlowRows);
-  updateFlowRows();
-
   // ---- "Show Java": real source and explanations from /api/examples ----------------------------
   let examples = null;
   const dialog = document.getElementById('java-dialog');
@@ -327,7 +313,6 @@
     if (s.loggedIn) {
       sessionFlow = s.flow;
       document.getElementById('flow').value = '/' + s.flow;
-      updateFlowRows();
       const who = document.getElementById('who');
       document.getElementById('who-name').textContent = s.name;
       const photo = document.getElementById('photo');

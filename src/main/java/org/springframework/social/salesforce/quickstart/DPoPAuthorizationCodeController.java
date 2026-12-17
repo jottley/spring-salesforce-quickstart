@@ -20,6 +20,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -68,6 +69,11 @@ public class DPoPAuthorizationCodeController {
     return api.tokenInfo(session);
   }
 
+  @GetMapping("/profile")
+  public Object profile(HttpSession session) {
+    return api.call(session, examples::chatterProfile);
+  }
+
   @GetMapping("/me")
   public Object me(HttpSession session) {
     return api.call(session, examples::userDetails);
@@ -88,6 +94,52 @@ public class DPoPAuthorizationCodeController {
       @RequestParam(defaultValue = SalesforceExamples.DEFAULT_SOQL) String soql,
       HttpSession session) {
     return api.call(session, sf -> examples.query(sf, soql));
+  }
+
+  @GetMapping("/sobjects")
+  public Object sObjects(HttpSession session) {
+    return api.call(session, examples::sObjects);
+  }
+
+  @GetMapping("/sobjects/{name}")
+  public Object describe(@PathVariable String name, HttpSession session) {
+    return api.call(session, sf -> examples.describe(sf, name));
+  }
+
+  @GetMapping("/query/all-pages")
+  public Object queryAllPages(
+      @RequestParam(defaultValue = SalesforceExamples.DEFAULT_SOQL) String soql,
+      HttpSession session) {
+    return api.call(session, sf -> examples.queryAllPages(sf, soql));
+  }
+
+  @GetMapping("/search")
+  public Object search(@RequestParam("q") String term, HttpSession session) {
+    return api.call(session, sf -> examples.search(sf, term));
+  }
+
+  @GetMapping("/recent")
+  public Object recent(HttpSession session) {
+    return api.call(session, examples::recent);
+  }
+
+  @GetMapping("/communities")
+  public Object communities(HttpSession session) {
+    return api.call(session, examples::communities);
+  }
+
+  @GetMapping("/apex")
+  public Object apex(HttpSession session) {
+    return api.call(session, examples::apex);
+  }
+
+  /**
+   * Creates, updates and deletes a test Account. {@link SalesforceExamples#accountLifecycle}
+   * refuses unless {@code quickstart.enable-writes=true}, as in the other flows.
+   */
+  @PostMapping("/demo/account-lifecycle")
+  public Object accountLifecycle(HttpSession session) {
+    return api.call(session, examples::accountLifecycle);
   }
 
   /** Revokes the session at Salesforce with a signed proof, then ends it. */
