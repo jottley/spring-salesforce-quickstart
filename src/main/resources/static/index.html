@@ -159,7 +159,7 @@
       <td><a data-abs="/dpop-spring/token" href="#">token</a> &middot; <a data-abs="/dpop-spring/limits" href="#">limits</a></td>
       <td><button class="java" data-ex="dpop-spring">Show Java</button></td></tr>
   </table>
-  <p class="muted">Each also has <code>/versions</code> and <code>/query</code>. The token page shows the type, scope, instance URL and, for DPoP, the key's thumbprint; never the token.</p>
+  <p class="muted">Each also has <code>/versions</code> and <code>/query</code>. The token page shows the type, scope, instance URL and, for DPoP, the key's thumbprint; never the token. Only a few calls are shown here on purpose: these flows have no login, so each extra endpoint would expose more of the run-as user's data. Once you hold a <code>Salesforce</code> object, every call in the user flows' API table works the same way.</p>
 </section>
 
 <section data-panel="canvas" hidden>
