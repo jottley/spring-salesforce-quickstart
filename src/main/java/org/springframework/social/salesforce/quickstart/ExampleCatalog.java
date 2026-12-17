@@ -27,6 +27,7 @@ final class ExampleCatalog {
   private static final String CC = "ClientCredentialsApi.java";
   private static final String DPOP = "DPoPClientCredentialsApi.java";
   private static final String DPOP_SPRING = "DPoPSpringSecurityApi.java";
+  private static final String DPOP_CODE = "DPoPAuthorizationCodeApi.java";
   private static final String REST =
       "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/";
 
@@ -299,6 +300,29 @@ final class ExampleCatalog {
                     DPOP_SPRING, "token", "Get the authorized client (a token only when needed)"),
                 new Ref(DPOP_SPRING, "api", "Build a client that signs every request"),
                 new Ref(DPOP_SPRING, "call", "Run a call, replacing a rejected token")),
+            "https://www.rfc-editor.org/rfc/rfc9449"),
+        new Example(
+            "dpop-code",
+            "Log in with DPoP and keep the session refreshed",
+            "The authorization code flow for an app that requires DPoP: the key is made at login, the refresh token is rotated on every refresh, and logout revokes the session with a signed proof.",
+            List.of(
+                "Salesforce wants the key's thumbprint on the authorize request (`dpop_jkt`), so `login` makes the `DPoPBinding` first and keeps it in the server-side session beside `state` and the PKCE verifier. PKCE is required. The key never goes into a cookie, a URL or a response.",
+                "`exchangeForAccess(code, redirectUri, verifier, binding)` signs the code exchange, answers Salesforce's nonce challenge, and throws `DPoPException` if the token is not DPoP-bound. The refresh token and the key are then saved through a `DPoPRefreshStore`.",
+                "Salesforce rotates the refresh token on every refresh, and replaying an old one revokes the whole family. `DPoPRefreshCoordinator.refresh(key)` therefore runs refreshes for one key one after the other and saves the new refresh token before it returns the new access token. When the refresh token no longer works (expired, revoked or replayed: Salesforce does not say which) it throws `DPoPReauthorizationRequiredException` and the user logs in again.",
+                "Logout calls `revokeToken(refreshToken, binding)`: revoke needs a proof too, and the plain `revokeToken(token)` would leave a DPoP session alive."),
+            List.of(
+                "The store here keeps the credential in the HTTP session, as bytes, and is an example only. Keep real refresh tokens and private keys encrypted, in a database or vault, and never log them.",
+                "The coordinator's lock is per process. With several instances, add your own lock (a database row lock, for instance) around `refresh`.",
+                "If `save` fails after a refresh, `RotatedTokenNotPersistedException` carries the new grant, the only copy of the new refresh token. This example cannot recover it and asks the user to log in again.",
+                "Needs the DPoP app with this callback URL, the `refresh_token` scope, PKCE required and refresh token rotation. A DPoP login needs a My Domain URL."),
+            List.of(
+                new Ref(DPOP_CODE, "login", "Make the key and send the user to Salesforce"),
+                new Ref(
+                    DPOP_CODE,
+                    "complete",
+                    "Exchange the code with the key, then save the credential"),
+                new Ref(DPOP_CODE, "call", "Run a call, refreshing through the coordinator"),
+                new Ref(DPOP_CODE, "logout", "Revoke with a signed proof")),
             "https://www.rfc-editor.org/rfc/rfc9449"),
         new Example(
             "canvas",

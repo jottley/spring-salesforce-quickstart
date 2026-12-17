@@ -87,9 +87,19 @@
   <tr><td><a data-abs="/dpop-spring/limits" href="#">/dpop-spring/limits</a></td><td>A call signed with DPoP (also <code>/versions</code>, <code>/query</code>)</td><td></td></tr>
 </table>
 
+<h2>5. DPoP with a login</h2>
+<p>The authorization code flow for an app that requires DPoP. The key is made at login and kept in the server-side session; the refresh token is rotated on every refresh and saved before the new access token is used. Needs the DPoP app (<code>SF_DPOP_CLIENT_ID</code>) with the callback URL <code>http://localhost:8080/dpop-code/oauth2/code</code>, PKCE and refresh token rotation.</p>
+<table>
+  <tr><th>Path</th><th>What it shows</th><th>Java</th></tr>
+  <tr><td><a href="/dpop-code/login">/dpop-code/login</a></td><td>Log in; the authorize request carries the key's thumbprint (<code>dpop_jkt</code>)</td><td><button class="java" data-ex="dpop-code">Show Java</button></td></tr>
+  <tr><td><a data-abs="/dpop-code/token" href="#">/dpop-code/token</a></td><td>The session's token type, scope, instance URL and key thumbprint</td><td></td></tr>
+  <tr><td><a data-abs="/dpop-code/limits" href="#">/dpop-code/limits</a></td><td>A signed call; an expired token is refreshed first (also <code>/versions</code>, <code>/query</code>)</td><td></td></tr>
+  <tr><td>Log out <small>(POST, no link)</small></td><td><button id="dpop-code-logout">Log out of /dpop-code</button> revokes the session with a signed proof</td><td></td></tr>
+</table>
+
 <h2>Examples</h2>
 <p>Use the prefix of the flow you logged in with:
-  <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option></select></p>
+  <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option><option value="/dpop-code">/dpop-code</option></select></p>
 <table>
   <tr><th>Path</th><th>Library feature</th><th>Java</th></tr>
   <tr><td><a data-p="/me" href="#">/me</a></td><td>User details (<code>userOperations</code>)</td><td><button class="java" data-ex="me">Show Java</button></td></tr>
@@ -245,9 +255,14 @@
 
   document.getElementById('logout').addEventListener('click', () => {
     // Flow 1 has its own endpoint; flow 2 uses Spring Security's /logout
-    const url = (sessionFlow || flow().slice(1)) === 'spring-security' ? '/logout' : '/spring-salesforce/logout';
+    const current = sessionFlow || flow().slice(1);
+    const url = current === 'spring-security' ? '/logout' : current === 'dpop-code' ? '/dpop-code/logout' : '/spring-salesforce/logout';
     fetch(url, { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
       .then(() => { location.href = '/'; });
+  });
+  document.getElementById('dpop-code-logout').addEventListener('click', () => {
+    fetch('/dpop-code/logout', { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
+      .then(r => r.json()).then(show);
   });
   document.getElementById('write').addEventListener('click', () => {
     fetch(flow() + '/demo/account-lifecycle', {

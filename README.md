@@ -237,3 +237,13 @@ The code is not copied into the page. [SourceSnippets](src/main/java/org/springf
 
 ## Tests
 `mvn test` runs without a Salesforce org: unit tests against a mocked `Salesforce`, and web tests that boot the app with dummy credentials.
+
+## DPoP with a login (`/dpop-code/**`)
+
+The authorization code flow for the DPoP app, with a refresh token. Unlike the client credentials examples it needs a user, so it has no safety switch. The app needs this callback URL (or `SF_DPOP_REDIRECT_URI`), the `refresh_token` scope, PKCE required and refresh token rotation, and `SF_LOGIN_URL` must be your My Domain.
+
+Open `/dpop-code/login`; then `/dpop-code/token`, `/limits`, `/versions` and `/query` work, and **Log out of /dpop-code** on the home page revokes the session with a signed proof.
+
+- The key is made at login (Salesforce wants its thumbprint as `dpop_jkt` on the authorize request) and is kept in the server-side session with `state` and the PKCE verifier, never in a cookie or URL.
+- Salesforce rotates the refresh token on every refresh. `DPoPRefreshCoordinator` saves the new one before the new access token is used. The store in this example keeps the credential in the HTTP session and is for demonstration only; encrypt and persist yours.
+- If the refresh token stops working (expired, revoked or replayed: Salesforce does not say which) the user has to log in again.

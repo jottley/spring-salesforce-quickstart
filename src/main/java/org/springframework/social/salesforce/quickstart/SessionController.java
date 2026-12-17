@@ -43,9 +43,11 @@ public class SessionController {
   private final Map<String, Object> config = new LinkedHashMap<>();
   private final PhotoProxy photos;
   private final OAuth2AuthorizedClientRepository authorizedClients;
+  private final DPoPAuthorizationCodeApi dpopApi;
 
   public SessionController(
       PhotoProxy photos,
+      DPoPAuthorizationCodeApi dpopApi,
       OAuth2AuthorizedClientRepository authorizedClients,
       @Value("${spring.application.name}") String appName,
       @Value("${quickstart.salesforce.login-url}") String loginUrl,
@@ -59,6 +61,7 @@ public class SessionController {
       @Value("${quickstart.client-credentials.client-id}") String ccClientId,
       @Value("${quickstart.dpop.client-id}") String dpopClientId) {
     this.photos = photos;
+    this.dpopApi = dpopApi;
     this.authorizedClients = authorizedClients;
     config.put("appName", appName);
     config.put("loginUrl", loginUrl);
@@ -91,6 +94,11 @@ public class SessionController {
       out.put("flow", "spring-salesforce");
       out.put("name", name != null ? name.toString() : "Salesforce user");
       out.put("hasPhoto", session.getAttribute(SpringSalesforceController.PHOTO) != null);
+    } else if (dpopApi.loggedIn(session)) {
+      Object name = session.getAttribute(DPoPAuthorizationCodeApi.NAME);
+      out.put("flow", "dpop-code");
+      out.put("name", name != null ? name.toString() : "Salesforce user");
+      out.put("hasPhoto", session.getAttribute(DPoPAuthorizationCodeApi.PHOTO) != null);
     }
     out.put("loggedIn", out.containsKey("flow"));
     out.put("config", config);
@@ -116,6 +124,14 @@ public class SessionController {
             instanceof SpringSalesforceController.Tokens t) {
       url = (String) session.getAttribute(SpringSalesforceController.PHOTO);
       token = t.accessToken();
+    } else if (dpopApi.loggedIn(session)) {
+      PhotoProxy.Image signed = dpopApi.photo(session, photos);
+      return signed == null
+          ? ResponseEntity.notFound().build()
+          : ResponseEntity.ok()
+              .contentType(signed.type())
+              .cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
+              .body(signed.bytes());
     } else {
       return ResponseEntity.notFound().build();
     }
