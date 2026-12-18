@@ -5,7 +5,7 @@ A runnable Spring Boot app that shows how to use **[Spring Salesforce](https://g
 - Library: [github.com/jottley/spring-salesforce](https://github.com/jottley/spring-salesforce) (its README covers every operation, the OAuth client and the exceptions)
 - This project: [github.com/jottley/spring-salesforce-quickstart](https://github.com/jottley/spring-salesforce-quickstart)
 
-It demonstrates **both** supported ways to log a user in, plus two server-to-server examples with no login (see [Client credentials](#4-client-credentials-no-login)):
+It demonstrates **both** supported ways to log a user in, plus three server-to-server examples with no login (see [Client credentials](#4-client-credentials-no-login)). For an app that requires **DPoP** ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)) it shows the two logins again, and the server-to-server examples include DPoP versions (see [DPoP](#5-dpop)):
 
 | | Flow 1: Spring Salesforce only | Flow 2: Spring Security |
 |---|---|---|
@@ -14,7 +14,7 @@ It demonstrates **both** supported ways to log a user in, plus two server-to-ser
 | Start at | `/spring-salesforce/login` | `/spring-security/me` |
 | Needs `spring-boot-starter-oauth2-client` | No | Yes |
 
-Both flows expose the same endpoints under their prefix, backed by one shared class ([SalesforceExamples](src/main/java/org/springframework/social/salesforce/quickstart/SalesforceExamples.java)).
+Every login flow, including the two DPoP ones, exposes the same endpoints under its prefix, backed by one shared class ([SalesforceExamples](src/main/java/org/springframework/social/salesforce/quickstart/SalesforceExamples.java)).
 
 ## Requirements
 - Java 21 and Maven 3.9+
@@ -47,6 +47,15 @@ http://localhost:8080/login/oauth2/code/salesforce
 
 Scopes: `api` and `refresh_token`. Enable the authorization code flow and note the consumer key and secret. Leave "Require PKCE" on; the app sends a PKCE challenge in both flows. New apps may need a few minutes before they work.
 
+**For DPoP (optional, section 5):** create a second app. An app that requires DPoP refuses plain Bearer requests, so it cannot be the app above. Give it these callback URLs, the `api` and `refresh_token` scopes, **Require PKCE**, **Require DPoP**, and refresh token rotation. (By 2027-03-30 Salesforce expects new apps to use refresh token rotation, PKCE and a proof-of-possession control such as DPoP.)
+
+```
+http://localhost:8080/dpop-code/oauth2/code
+http://localhost:8080/dpop-spring-code/callback
+```
+
+The DPoP examples need your My Domain as `SF_LOGIN_URL`. The server-to-server DPoP examples also need the client credentials flow enabled on this app (section 4).
+
 ## 2. Configure and run
 Credentials come from environment variables, never from source control:
 
@@ -55,6 +64,8 @@ Credentials come from environment variables, never from source control:
 | `SF_CLIENT_ID` | Consumer key | none (required) |
 | `SF_CLIENT_SECRET` | Consumer secret | none (required) |
 | `SF_LOGIN_URL` | Login host | `https://login.salesforce.com` |
+| `SF_DPOP_CLIENT_ID`, `SF_DPOP_CLIENT_SECRET` | Key and secret of the DPoP app (section 5) | none (the DPoP examples are off) |
+| `SF_DPOP_REDIRECT_URI` | Callback of the native DPoP login, if you changed it | `http://localhost:8080/dpop-code/oauth2/code` |
 | `CANVAS_CONSUMER_SECRET` | Consumer secret of the Canvas app (only for the Canvas page) | none (`/canvas` is off) |
 | `QUICKSTART_ENABLE_WRITES` | Turns on the write demo (creates and deletes a test Account) | `false` |
 
@@ -72,7 +83,7 @@ mvn spring-boot:run
 
 ## 3. Use it
 1. Open <http://localhost:8080>. The box at the top shows the configuration the app is using (login host, whether the client ID is set, callback URLs, scopes) and links to this README.
-2. Click **Log in** under flow 1 or flow 2 and approve access in Salesforce. You return to the home page, and the header shows your name with a **Log out** button on the right.
+2. Click **Log in** on one of the cards (flows 1 and 2, or the two DPoP logins from section 5) and approve access in Salesforce. You return to the home page, and the header shows your name with a **Log out** button on the right.
 3. Pick the flow's prefix in the dropdown (it is chosen for you after login) and click any path in the **Examples** table. The JSON response appears below the table.
 4. Click **Show Java** on any row, on the login sections or on the logout row to see the explanation and the real code.
 5. Log out with the header button. The tokens are revoked at Salesforce and the session ends.
@@ -80,7 +91,7 @@ mvn spring-boot:run
 If something fails, the response box shows the status code. `401` means you are not logged in for that flow; the other library errors map to `403`, `404`, `429` and so on ([ApiExceptionHandler](src/main/java/org/springframework/social/salesforce/quickstart/ApiExceptionHandler.java)).
 
 ## 4. Client credentials (no login)
-Server-to-server: the app asks Salesforce for a token with its own key and secret and calls the API as the app's run-as user. Two examples, each under its own prefix:
+Server-to-server: the app asks Salesforce for a token with its own key and secret and calls the API as the app's run-as user. Three examples, each under its own prefix:
 
 | Prefix | Token | Needs |
 |---|---|---|
@@ -101,8 +112,33 @@ They are **off by default**, because there is no login: anyone who can reach thi
 
 An example whose key and secret are missing stays off (404). The DPoP example keeps its key pair in memory, one per run; the library stores nothing, so keeping a key or token between runs is up to your app. Click **Show Java** on either row of the home page for the code. `/dpop-spring/**` does the same as `/dpop/**` with Spring Security getting and keeping the token (the library adds DPoP, which Spring Security does not have on the client side) and shares the DPoP app's variables.
 
+## 5. DPoP
+For an app that requires DPoP ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)), every request carries a fresh signed proof, and the token is bound to a key the app holds. A stolen token is useless without the key. The library makes the key and the proofs; this section shows four ways to use it. Set up the DPoP app first (section 1) and set `SF_DPOP_CLIENT_ID` and `SF_DPOP_CLIENT_SECRET`.
+
+| Prefix | How the user is logged in | Token and refresh |
+|---|---|---|
+| `/dpop-code/**` | native library login (`SalesforceOAuth2Client`) | `DPoPRefreshCoordinator`, you store the credential |
+| `/dpop-spring-code/**` | Spring Security `oauth2Client` plus the library's DPoP token clients | Spring Security, with the library's refresh client |
+| `/dpop/**`, `/dpop-spring/**` | no login (client credentials) | see [section 4](#4-client-credentials-no-login) |
+
+The two login flows offer every endpoint listed under [Endpoints](#endpoints), and the writes stay behind `quickstart.enable-writes`. **Log out** (in the header, or on the card) revokes the session with a signed proof. If a login fails, the page shows Salesforce's reason.
+
+### Log in with DPoP (`/dpop-code/**`)
+Click **Log in** on the "DPoP login" card, or open `/dpop-code/login`; then `/dpop-code/token` and every example under "Try the API" work, with `/dpop-code` as the prefix.
+
+- The key is made at login (Salesforce wants its thumbprint as `dpop_jkt` on the authorize request) and is kept in the server-side session with `state` and the PKCE verifier, never in a cookie or URL.
+- Salesforce rotates the refresh token on every refresh. `DPoPRefreshCoordinator` saves the new one before the new access token is used. The store in this example keeps the credential in the HTTP session and is for demonstration only; encrypt and persist yours.
+- If the refresh token stops working (expired, revoked or replayed: Salesforce does not say which) the user has to log in again.
+
+### Log in with DPoP through Spring Security (`/dpop-spring-code/**`)
+Click **Log in** on the "DPoP login with Spring Security" card (or open `/oauth2/authorization/salesforce-dpop-code`); then use `/dpop-spring-code` as the prefix.
+
+- It is `oauth2Client`, not `oauth2Login`: `oauth2Login` calls Salesforce's userinfo with a plain Bearer header, which a DPoP-bound token refuses. The header's name and photo come from a signed API call.
+- Spring's refresh request does not say which user it is for, so the key is found by refresh token (`DPoPTokenBindings`, in memory here). Spring takes one token response client per grant, so `DPoPSpringLoginConfig` routes the DPoP registration to the library's clients and every other registration to Spring's.
+- Spring saves the refreshed client after the refresh returns, so a crash in between can lose the rotated refresh token. The native flow above saves first.
+
 ## Endpoints
-Use `/spring-salesforce` or `/spring-security` as the prefix. All return JSON.
+Use the prefix of the flow you logged in with: `/spring-salesforce`, `/spring-security`, `/dpop-code` or `/dpop-spring-code`. All return JSON.
 
 | Path | Library feature |
 |---|---|
@@ -237,23 +273,3 @@ The code is not copied into the page. [SourceSnippets](src/main/java/org/springf
 
 ## Tests
 `mvn test` runs without a Salesforce org: unit tests against a mocked `Salesforce`, and web tests that boot the app with dummy credentials.
-
-## DPoP with a login (`/dpop-code/**`)
-
-The authorization code flow for the DPoP app, with a refresh token. Unlike the client credentials examples it needs a user, so it has no safety switch. The app needs this callback URL (or `SF_DPOP_REDIRECT_URI`), the `refresh_token` scope, PKCE required and refresh token rotation, and `SF_LOGIN_URL` must be your My Domain.
-
-Open `/dpop-code/login`; then `/dpop-code/token` and every example under "Try the API" work, choosing `/dpop-code` as the prefix. The account-lifecycle demo stays off unless `quickstart.enable-writes=true`, as in the other flows. **Log out** (in the header, or on the DPoP card) revokes the session with a signed proof.
-
-- The key is made at login (Salesforce wants its thumbprint as `dpop_jkt` on the authorize request) and is kept in the server-side session with `state` and the PKCE verifier, never in a cookie or URL.
-- Salesforce rotates the refresh token on every refresh. `DPoPRefreshCoordinator` saves the new one before the new access token is used. The store in this example keeps the credential in the HTTP session and is for demonstration only; encrypt and persist yours.
-- If the refresh token stops working (expired, revoked or replayed: Salesforce does not say which) the user has to log in again.
-
-## DPoP with a login through Spring Security (`/dpop-spring-code/**`)
-
-The same DPoP app and login, run by Spring Security's `oauth2Client` with the library's DPoP token clients. The app needs one more callback URL: `http://localhost:8080/dpop-spring-code/callback`.
-
-Click **Log in** on the "DPoP login with Spring Security" card (or open `/oauth2/authorization/salesforce-dpop-code`); then choose `/dpop-spring-code` as the prefix under "Try the API". Writes stay behind `quickstart.enable-writes`. **Log out** revokes with a signed proof.
-
-- It is `oauth2Client`, not `oauth2Login`: `oauth2Login` calls Salesforce's userinfo with a plain Bearer header, which a DPoP-bound token refuses. The header's name and photo come from a signed API call.
-- Spring's refresh request does not say which user it is for, so the key is found by refresh token (`DPoPTokenBindings`, in memory here). Spring takes one token response client per grant, so `DPoPSpringLoginConfig` routes the DPoP registration to the library's clients and every other registration to Spring's.
-- Spring saves the refreshed client after the refresh returns, so a crash in between can lose the rotated refresh token. The native flow above saves first.
