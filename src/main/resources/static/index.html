@@ -14,11 +14,25 @@
   .bar .who img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #fff; }
   .bar button { background: #fff; color: #0b5cab; border: 0; border-radius: 4px; font-weight: 600; cursor: pointer; }
   .config { border: 1px solid #d8dee4; border-radius: 8px; padding: .6rem 1rem; margin-bottom: 1rem; background: #f6f8fa; }
-  .config h2 { margin: 0 0 .3rem; font-size: 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .config summary { cursor: pointer; font-weight: 600; }
+  .config .cfg-head { display: flex; justify-content: flex-end; margin: .3rem 0; }
   .config dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: 0; }
   .config dt { font-weight: 600; }
   .config dd { margin: 0; overflow-wrap: anywhere; }
   .warn { color: #b3261e; font-weight: 600; }
+  nav.tabs { display: flex; gap: .25rem; border-bottom: 2px solid #d8dee4; margin: 1rem 0; }
+  nav.tabs button { border: 0; background: none; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: .5rem 1rem; font-weight: 600; cursor: pointer; color: inherit; opacity: .7; }
+  nav.tabs button[aria-selected="true"] { border-bottom-color: #0b5cab; opacity: 1; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem; margin: .5rem 0 1.5rem; }
+  .card { border: 1px solid #d8dee4; border-radius: 8px; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .4rem; }
+  .card h3 { margin: 0; font-size: 1rem; }
+  .card p { margin: 0; flex: 1; font-size: .9rem; }
+  .card .actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .card .more { font-size: .85rem; display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: center; padding-top: .4rem; border-top: 1px dashed #d8dee4; }
+  .btn { display: inline-block; background: #0b5cab; color: #fff; text-decoration: none; padding: .3rem .8rem; border-radius: 4px; font-weight: 600; }
+  .muted { opacity: .7; font-size: .9rem; }
+  .state { font-size: .85rem; }
+  h2.section { margin: 1.5rem 0 .3rem; font-size: 1.1rem; }
   table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
   td, th { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #d8dee4; }
   code { background: #f1f3f5; padding: .1rem .3rem; border-radius: 3px; }
@@ -46,8 +60,12 @@
     .config { background: #1b2027; border-color: #30363d; }
     .warn { color: #ff7b72; }
     td, th { border-color: #30363d; }
+    nav.tabs, .card, .card .more { border-color: #30363d; }
+    nav.tabs button[aria-selected="true"] { border-bottom-color: #58a6ff; }
+    .btn { background: #1f6feb; color: #fff; }
     code, pre { background: #21262d; }
     a { color: #58a6ff; }
+    a.btn { color: #fff; }
   }
 </style>
 </head>
@@ -60,41 +78,106 @@
   </div>
 </header>
 <main>
-<section class="config" aria-labelledby="cfg-title">
-  <h2><span id="cfg-title">Configuration</span> <a id="readme" href="https://github.com/jottley/spring-salesforce-quickstart#readme" target="_blank" rel="noopener">README on GitHub</a></h2>
+<details class="config">
+  <summary>Configuration</summary>
+  <div class="cfg-head"><a id="readme" href="https://github.com/jottley/spring-salesforce-quickstart#readme" target="_blank" rel="noopener">README on GitHub</a></div>
   <dl id="cfg"><dt>Loading</dt><dd>&hellip;</dd></dl>
-</section>
+</details>
 <p id="status" hidden></p>
-<p>Two ways to connect. Pick one, log in to Salesforce, then follow the links. Responses are JSON.</p>
 
-<h2>1. Spring Salesforce only</h2>
-<p>The library's own OAuth2 client. <a href="/spring-salesforce/login"><strong>Log in</strong></a> <button class="java" data-ex="login-native">Show Java</button></p>
-<h2>2. Spring Security <code>oauth2Login</code></h2>
-<p>Spring Security logs in; the library makes the API calls. <a href="/spring-security/me"><strong>Log in</strong></a> <button class="java" data-ex="login-security">Show Java</button></p>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="user" aria-selected="true">Log in as a user</button>
+  <button role="tab" data-tab="server" aria-selected="false">Server to server</button>
+  <button role="tab" data-tab="canvas" aria-selected="false">Canvas</button>
+</nav>
 
-<h2>3. Salesforce Canvas app</h2>
-<p>A different kind of entry: Salesforce itself calls the app. Create a Connected App with Canvas enabled, set its Canvas URL to this app's <code>/canvas</code> (<code>http://localhost:8080/canvas</code> works for local testing; any other host needs https), and place the component on a page. Salesforce POSTs a signed request there, and the app verifies it and shows what it carries. There is no link to click, because only Salesforce can call it. <button class="java" data-ex="canvas">Show Java</button></p>
+<section data-panel="user">
+  <p>Pick a way to log in to Salesforce, then try the API below. Responses are JSON and appear at the bottom of the page.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>Spring Salesforce only</h3>
+      <p>The library's own OAuth2 client, with the tokens kept in your session.</p>
+      <div class="actions"><a class="btn" href="/spring-salesforce/login">Log in</a> <button class="java" data-ex="login-native">Show Java</button></div>
+    </div>
+    <div class="card">
+      <h3>Spring Security <code>oauth2Login</code></h3>
+      <p>Spring Security logs the user in; the library makes the API calls.</p>
+      <div class="actions"><a class="btn" href="/spring-security/me">Log in</a> <button class="java" data-ex="login-security">Show Java</button></div>
+    </div>
+    <div class="card">
+      <h3>DPoP login</h3>
+      <p>For an app that requires DPoP. The key is made at login, and the refresh token is rotated and saved on every refresh. Needs <code>SF_DPOP_CLIENT_ID</code> and the callback URL <code>/dpop-code/oauth2/code</code>.</p>
+      <div class="actions"><a class="btn" href="/dpop-code/login">Log in</a> <button class="java" data-ex="dpop-code">Show Java</button></div>
+      <div class="more">
+        <a data-abs="/dpop-code/token" href="#">Token info</a>
+        <a data-abs="/dpop-code/limits" href="#">Limits</a>
+        <button id="dpop-code-logout">Log out (signed revoke)</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>DPoP login with Spring Security</h3>
+      <p>The same DPoP app, logged in with Spring Security's <code>oauth2Client</code> and the library's DPoP token clients. Needs the extra callback URL <code>/dpop-spring-code/callback</code>.</p>
+      <div class="actions"><a class="btn" href="/oauth2/authorization/salesforce-dpop-code">Log in</a> <button class="java" data-ex="dpop-spring-code">Show Java</button></div>
+      <div class="more">
+        <a data-abs="/dpop-spring-code/token" href="#">Token info</a>
+        <a data-abs="/dpop-spring-code/limits" href="#">Limits</a>
+        <button id="dpop-spring-code-logout">Log out (signed revoke)</button>
+      </div>
+    </div>
+  </div>
 
-<h2>Examples</h2>
-<p>Use the prefix of the flow you logged in with:
-  <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option></select></p>
-<table>
-  <tr><th>Path</th><th>Library feature</th><th>Java</th></tr>
-  <tr><td><a data-p="/me" href="#">/me</a></td><td>User details (<code>userOperations</code>)</td><td><button class="java" data-ex="me">Show Java</button></td></tr>
-  <tr><td><a data-p="/profile" href="#">/profile</a></td><td>Chatter profile (<code>chatterOperations</code>)</td><td><button class="java" data-ex="profile">Show Java</button></td></tr>
-  <tr><td><a data-p="/versions" href="#">/versions</a></td><td>API versions (<code>apiOperations</code>)</td><td><button class="java" data-ex="versions">Show Java</button></td></tr>
-  <tr><td><a data-p="/sobjects" href="#">/sobjects</a></td><td>List sObjects (<code>sObjectsOperations</code>)</td><td><button class="java" data-ex="sobjects">Show Java</button></td></tr>
-  <tr><td><a data-p="/sobjects/Account" href="#">/sobjects/Account</a></td><td>Describe an sObject</td><td><button class="java" data-ex="describe">Show Java</button></td></tr>
-  <tr><td><a data-p="/query" href="#">/query?soql=...</a></td><td>SOQL query, first page (<code>queryOperations</code>)</td><td><button class="java" data-ex="query">Show Java</button></td></tr>
-  <tr><td><a data-p="/query/all-pages" href="#">/query/all-pages?soql=...</a></td><td>SOQL with <code>nextPage</code> paging</td><td><button class="java" data-ex="all-pages">Show Java</button></td></tr>
-  <tr><td><a data-p="/search?q=acme" href="#">/search?q=acme</a></td><td>SOSL search (<code>searchOperations</code>)</td><td><button class="java" data-ex="search">Show Java</button></td></tr>
-  <tr><td><a data-p="/recent" href="#">/recent</a></td><td>Recently viewed (<code>recentOperations</code>)</td><td><button class="java" data-ex="recent">Show Java</button></td></tr>
-  <tr><td><a data-p="/limits" href="#">/limits</a></td><td>Org limits and API usage (<code>limitsOperations</code>)</td><td><button class="java" data-ex="limits">Show Java</button></td></tr>
-  <tr><td><a data-p="/communities" href="#">/communities</a></td><td>Digital Experience sites (<code>connectOperations</code>)</td><td><button class="java" data-ex="communities">Show Java</button></td></tr>
-  <tr><td><a data-p="/apex" href="#">/apex</a></td><td>Custom Apex REST (<code>customApiOperations</code>, needs <code>quickstart.apex-path</code>)</td><td><button class="java" data-ex="apex">Show Java</button></td></tr>
-  <tr><td>Log out <small>(POST, no link)</small></td><td>Revoke the token at Salesforce, then end the session (<code>revokeToken</code>)</td><td><button class="java" data-ex="logout">Show Java</button></td></tr>
-  <tr><td><button id="write">POST /demo/account-lifecycle</button></td><td>Create / update / read / delete an Account (needs <code>quickstart.enable-writes=true</code>; creates and deletes a test record in the org you are logged in to)</td><td><button class="java" data-ex="lifecycle">Show Java</button></td></tr>
-</table>
+  <h2 class="section">Try the API</h2>
+  <p>Use the prefix of the flow you logged in with:
+    <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option><option value="/dpop-code">/dpop-code</option><option value="/dpop-spring-code">/dpop-spring-code</option></select>
+</p>
+  <table>
+    <tr><th>Path</th><th>Library feature</th><th>Java</th></tr>
+    <tr><td><a data-p="/me" href="#">/me</a></td><td>User details (<code>userOperations</code>)</td><td><button class="java" data-ex="me">Show Java</button></td></tr>
+    <tr><td><a data-p="/profile" href="#">/profile</a></td><td>Chatter profile (<code>chatterOperations</code>)</td><td><button class="java" data-ex="profile">Show Java</button></td></tr>
+    <tr><td><a data-p="/versions" href="#">/versions</a></td><td>API versions (<code>apiOperations</code>)</td><td><button class="java" data-ex="versions">Show Java</button></td></tr>
+    <tr><td><a data-p="/sobjects" href="#">/sobjects</a></td><td>List sObjects (<code>sObjectsOperations</code>)</td><td><button class="java" data-ex="sobjects">Show Java</button></td></tr>
+    <tr><td><a data-p="/sobjects/Account" href="#">/sobjects/Account</a></td><td>Describe an sObject</td><td><button class="java" data-ex="describe">Show Java</button></td></tr>
+    <tr><td><a data-p="/query" href="#">/query?soql=...</a></td><td>SOQL query, first page (<code>queryOperations</code>)</td><td><button class="java" data-ex="query">Show Java</button></td></tr>
+    <tr><td><a data-p="/query/all-pages" href="#">/query/all-pages?soql=...</a></td><td>SOQL with <code>nextPage</code> paging</td><td><button class="java" data-ex="all-pages">Show Java</button></td></tr>
+    <tr><td><a data-p="/search?q=acme" href="#">/search?q=acme</a></td><td>SOSL search (<code>searchOperations</code>)</td><td><button class="java" data-ex="search">Show Java</button></td></tr>
+    <tr><td><a data-p="/recent" href="#">/recent</a></td><td>Recently viewed (<code>recentOperations</code>)</td><td><button class="java" data-ex="recent">Show Java</button></td></tr>
+    <tr><td><a data-p="/limits" href="#">/limits</a></td><td>Org limits and API usage (<code>limitsOperations</code>)</td><td><button class="java" data-ex="limits">Show Java</button></td></tr>
+    <tr><td><a data-p="/communities" href="#">/communities</a></td><td>Digital Experience sites (<code>connectOperations</code>)</td><td><button class="java" data-ex="communities">Show Java</button></td></tr>
+    <tr><td><a data-p="/apex" href="#">/apex</a></td><td>Custom Apex REST (<code>customApiOperations</code>, needs <code>quickstart.apex-path</code>)</td><td><button class="java" data-ex="apex">Show Java</button></td></tr>
+    <tr><td>Log out <small>(POST, use the header button)</small></td><td>Revoke the token at Salesforce, then end the session (<code>revokeToken</code>)</td><td><button class="java" data-ex="logout">Show Java</button></td></tr>
+    <tr><td><button id="write">POST /demo/account-lifecycle</button></td><td>Create / update / read / delete an Account (needs <code>quickstart.enable-writes=true</code>; creates and deletes a test record in the org you are logged in to)</td><td><button class="java" data-ex="lifecycle">Show Java</button></td></tr>
+  </table>
+</section>
+
+<section data-panel="server" hidden>
+  <p>No user logs in: the app calls Salesforce as the app's run-as user. Anyone who can reach this app could read that user's data, so these are off unless <code>QUICKSTART_ENABLE_CLIENT_CREDENTIALS=true</code> and the app's key and secret are set. An app that requires DPoP refuses plain Bearer requests, so the plain row and the DPoP rows need two different Salesforce apps. The flow needs your My Domain as <code>SF_LOGIN_URL</code>.</p>
+  <table>
+    <tr><th>Flow</th><th>Salesforce app</th><th>Try it</th><th>Java</th></tr>
+    <tr>
+      <td><strong>Client credentials</strong><br><span class="muted">Bearer token</span></td>
+      <td><code>SF_CC_CLIENT_ID</code><br><span class="state" data-state="cc"></span></td>
+      <td><a data-abs="/client-credentials/token" href="#">token</a> &middot; <a data-abs="/client-credentials/limits" href="#">limits</a></td>
+      <td><button class="java" data-ex="client-credentials">Show Java</button></td></tr>
+    <tr>
+      <td><strong>Client credentials with DPoP</strong><br><span class="muted">native library client</span></td>
+      <td><code>SF_DPOP_CLIENT_ID</code><br><span class="state" data-state="dpop"></span></td>
+      <td><a data-abs="/dpop/token" href="#">token</a> &middot; <a data-abs="/dpop/limits" href="#">limits</a></td>
+      <td><button class="java" data-ex="dpop">Show Java</button></td></tr>
+    <tr>
+      <td><strong>Client credentials with DPoP</strong><br><span class="muted">through Spring Security</span></td>
+      <td>same app as the row above<br><span class="state" data-state="dpop"></span></td>
+      <td><a data-abs="/dpop-spring/token" href="#">token</a> &middot; <a data-abs="/dpop-spring/limits" href="#">limits</a></td>
+      <td><button class="java" data-ex="dpop-spring">Show Java</button></td></tr>
+  </table>
+  <p class="muted">Each also has <code>/versions</code> and <code>/query</code>. The token page shows the type, scope, instance URL and, for DPoP, the key's thumbprint; never the token. Only a few calls are shown here on purpose: these flows have no login, so each extra endpoint would expose more of the run-as user's data. Once you hold a <code>Salesforce</code> object, every call in the user flows' API table works the same way.</p>
+</section>
+
+<section data-panel="canvas" hidden>
+  <p>A different kind of entry: Salesforce itself calls the app. Create a Connected App with Canvas enabled, set its Canvas URL to this app's <code>/canvas</code> (<code>http://localhost:8080/canvas</code> works for local testing; any other host needs https), and place the component on a page. Salesforce POSTs a signed request there, and the app verifies it and shows what it carries. There is no link to click, because only Salesforce can call it.</p>
+  <p><button class="java" data-ex="canvas">Show Java</button> <span class="state" data-state="canvas"></span></p>
+</section>
+
+<h2 class="section">Response</h2>
 <pre id="out">Response appears here.</pre>
 </main>
 
@@ -110,10 +193,16 @@
   const out = document.getElementById('out');
   // After a login we are redirected here with ?flow=<prefix>
   const loggedInFlow = new URLSearchParams(location.search).get('flow');
-  if (loggedInFlow === 'spring-salesforce' || loggedInFlow === 'spring-security') {
+  if (['spring-salesforce', 'spring-security', 'dpop-code', 'dpop-spring-code'].includes(loggedInFlow)) {
     document.getElementById('flow').value = '/' + loggedInFlow;
     const status = document.getElementById('status');
     status.textContent = 'Logged in via /' + loggedInFlow + '. Pick an example below.';
+    status.hidden = false;
+  }
+  const loginError = new URLSearchParams(location.search).get('login_error');
+  if (loginError) {
+    const status = document.getElementById('status');
+    status.textContent = 'Login failed: ' + loginError;
     status.hidden = false;
   }
   const xsrf = () => {
@@ -121,16 +210,38 @@
     return t ? decodeURIComponent(t) : '';
   };
   const flow = () => document.getElementById('flow').value;
+  // A redirect means "not logged in": Spring Security sends the browser to a login page or to
+  // Salesforce, which a script cannot follow across origins, so do not follow it at all.
+  const call = (url, options) => fetch(url, Object.assign({ redirect: 'manual' }, options))
+    .then(show)
+    .catch(() => { out.textContent = 'The request failed. Is the app still running?'; });
   const show = async (res) => {
+    if (res.type === 'opaqueredirect') { out.textContent = 'Not logged in. Use a Log in link above.'; return; }
     const text = await res.text();
+    out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     if (res.redirected && res.url.includes('/login')) { out.textContent = 'Not logged in. Use a Log in link above.'; return; }
     try { out.textContent = res.status + '\n' + JSON.stringify(JSON.parse(text), null, 2); }
     catch (e) { out.textContent = res.status + '\n' + text; }
   };
   document.querySelectorAll('a[data-p]').forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
-    fetch(flow() + a.dataset.p, { headers: { Accept: 'application/json' } }).then(show);
+    call(flow() + a.dataset.p, { headers: { Accept: 'application/json' } });
   }));
+  document.querySelectorAll('a[data-abs]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    call(a.dataset.abs, { headers: { Accept: 'application/json' } });
+  }));
+
+  // ---- tabs ------------------------------------------------------------------------------------
+  const selectTab = (name) => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    document.querySelectorAll('section[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
+    history.replaceState(null, '', name === 'user' ? location.pathname + location.search : '#' + name);
+  };
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => selectTab(b.dataset.tab)));
+  const initialTab = location.hash.slice(1);
+  if (['user', 'server', 'canvas'].includes(initialTab)) selectTab(initialTab);
+
   // ---- "Show Java": real source and explanations from /api/examples ----------------------------
   let examples = null;
   const dialog = document.getElementById('java-dialog');
@@ -172,7 +283,7 @@
       body.append(cap, pre);
     });
     const docs = el('p');
-    const a = el('a', 'Salesforce documentation');
+    const a = el('a', 'Documentation');
     a.href = ex.docsUrl; a.target = '_blank'; a.rel = 'noopener';
     docs.append(el('h3', 'Learn more'), a);
     body.append(docs);
@@ -196,6 +307,10 @@
     else dd.append(warn ? el('span', value, 'warn') : el('code', value));
     dl.append(el('dt', label), dd);
   };
+  const setState = (key, text, warn) => document.querySelectorAll('[data-state="' + key + '"]').forEach(e => {
+    e.textContent = text;
+    if (warn) e.classList.add('warn');
+  });
   fetch('/api/session', { headers: { Accept: 'application/json' } }).then(r => r.json()).then(s => {
     const c = s.config;
     document.getElementById('app-name').textContent = c.appName;
@@ -210,7 +325,13 @@
     row(dl, 'Scopes', c.scope);
     row(dl, 'Write demo', c.writesEnabled ? 'enabled' : 'off (quickstart.enable-writes=false)');
     row(dl, 'Apex REST path', c.apexPath || 'not set (quickstart.apex-path)');
+    row(dl, 'Client credentials', c.clientCredentialsEnabled ? 'enabled (plain: ' + (c.clientCredentialsConfigured ? 'configured' : 'SF_CC_CLIENT_ID/SECRET not set') + '; DPoP: ' + (c.dpopConfigured ? 'configured' : 'SF_DPOP_CLIENT_ID/SECRET not set') + ')' : 'off (QUICKSTART_ENABLE_CLIENT_CREDENTIALS)');
     row(dl, 'Canvas secret', c.canvasConfigured ? 'configured (CANVAS_CONSUMER_SECRET)' : 'not set (CANVAS_CONSUMER_SECRET); /canvas is off');
+    // The same facts, next to the examples they affect
+    const ccOn = c.clientCredentialsEnabled;
+    setState('cc', ccOn ? (c.clientCredentialsConfigured ? 'configured' : 'not set: SF_CC_CLIENT_ID / SECRET') : 'off', !ccOn || !c.clientCredentialsConfigured);
+    setState('dpop', ccOn ? (c.dpopConfigured ? 'configured' : 'not set: SF_DPOP_CLIENT_ID / SECRET') : 'off', !ccOn || !c.dpopConfigured);
+    setState('canvas', c.canvasConfigured ? 'Canvas secret configured.' : 'CANVAS_CONSUMER_SECRET is not set, so /canvas is off.', !c.canvasConfigured);
     if (s.loggedIn) {
       sessionFlow = s.flow;
       document.getElementById('flow').value = '/' + s.flow;
@@ -227,9 +348,18 @@
   }).catch(() => { document.getElementById('cfg').textContent = 'Could not load the configuration.'; });
 
   document.getElementById('logout').addEventListener('click', () => {
-    // Flow 1 has its own endpoint; flow 2 uses Spring Security's /logout
-    const url = (sessionFlow || flow().slice(1)) === 'spring-security' ? '/logout' : '/spring-salesforce/logout';
+    // Each flow has its own endpoint; Spring Security uses its own /logout
+    const current = sessionFlow || flow().slice(1);
+    const url = current === 'spring-security' ? '/logout' : '/' + current + '/logout';
     fetch(url, { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
+      .then(() => { location.href = '/'; });
+  });
+  document.getElementById('dpop-code-logout').addEventListener('click', () => {
+    fetch('/dpop-code/logout', { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
+      .then(r => r.json()).then(() => { location.href = '/'; });
+  });
+  document.getElementById('dpop-spring-code-logout').addEventListener('click', () => {
+    fetch('/dpop-spring-code/logout', { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
       .then(() => { location.href = '/'; });
   });
   document.getElementById('write').addEventListener('click', () => {

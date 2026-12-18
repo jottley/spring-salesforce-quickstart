@@ -20,6 +20,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
@@ -57,18 +59,27 @@ public class PhotoProxy {
 
   /** Returns the image, or {@code null} if it is not allowed, not found or not an image. */
   public Image fetch(String url, String accessToken) {
+    return fetch(url, hop -> Map.of("Authorization", "Bearer " + accessToken));
+  }
+
+  /**
+   * Like {@link #fetch(String, String)}, for a caller that builds the authorization headers itself,
+   * for example a DPoP proof, which is tied to the URL and so is made again for every hop.
+   *
+   * @param url the image URL
+   * @param headers returns the headers to send to a given URI
+   * @return the image, or {@code null}
+   */
+  public Image fetch(String url, Function<URI, Map<String, String>> headers) {
     try {
       URI uri = URI.create(url);
       for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
         if (!allowed(uri)) {
           return null;
         }
-        HttpRequest request =
-            HttpRequest.newBuilder(uri)
-                .timeout(Duration.ofSeconds(10))
-                .header("Authorization", "Bearer " + accessToken)
-                .GET()
-                .build();
+        HttpRequest.Builder builder = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10));
+        headers.apply(uri).forEach(builder::header);
+        HttpRequest request = builder.GET().build();
         HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
         int status = response.statusCode();
         if (status >= 300 && status < 400) {

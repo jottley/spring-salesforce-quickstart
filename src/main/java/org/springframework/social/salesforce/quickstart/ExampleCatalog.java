@@ -24,6 +24,13 @@ final class ExampleCatalog {
   private static final String EXAMPLES = "SalesforceExamples.java";
   private static final String NATIVE = "SpringSalesforceController.java";
   private static final String SECURITY = "SpringSecurityController.java";
+  private static final String CC = "ClientCredentialsApi.java";
+  private static final String DPOP = "DPoPClientCredentialsApi.java";
+  private static final String DPOP_SPRING = "DPoPSpringSecurityApi.java";
+  private static final String DPOP_CODE = "DPoPAuthorizationCodeApi.java";
+  private static final String DPOP_SPRING_CONFIG = "DPoPSpringLoginConfig.java";
+  private static final String DPOP_SPRING_LOGIN = "DPoPSpringLogin.java";
+  private static final String SECURITY_CONFIG = "SecurityConfig.java";
   private static final String REST =
       "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/";
 
@@ -237,6 +244,112 @@ final class ExampleCatalog {
                 "Failures raise exceptions such as `InsufficientPermissionException` or `SalesforceRequestException`."),
             List.of(new Ref(EXAMPLES, "accountLifecycle", "Create, update, read and delete")),
             REST + "dome_sobject_retrieve.htm"),
+        new Example(
+            "client-credentials",
+            "Client credentials (no login)",
+            "Server-to-server: the app asks Salesforce for a token with its own key and secret. No user logs in.",
+            List.of(
+                "`clientCredentialsAccess(scope)` posts the app's key and secret to the token endpoint and returns an `AccessGrant`. There is no redirect and no refresh token.",
+                "Every call then runs as the app's \"run-as\" user, chosen when the Connected or External Client App was set up. The token belongs to the whole application, so one is kept in `ClientCredentialsApi` and shared.",
+                "When Salesforce rejects the token it has expired. There is nothing to refresh, so `call` asks again and retries once."),
+            List.of(
+                "The flow works only against your My Domain URL, not `login.salesforce.com`.",
+                "Nobody logs in, so these endpoints would let anyone who can reach this app read the run-as user's data. They are off unless `QUICKSTART_ENABLE_CLIENT_CREDENTIALS=true` and the app's key and secret are set.",
+                "An app that requires DPoP refuses this plain Bearer flow. See the DPoP example for that case.",
+                "The token is never returned in a response; `/token` shows only its type, scope and instance URL."),
+            List.of(
+                new Ref(CC, "token", "Ask Salesforce for a token, once"),
+                new Ref(CC, "api", "Build the API client"),
+                new Ref(CC, "call", "Run a call, replacing an expired token")),
+            "https://help.salesforce.com/s/articleView?id=sf.remoteaccess_oauth_flows.htm"),
+        new Example(
+            "dpop",
+            "Client credentials with DPoP",
+            "The same flow for an app that requires DPoP (RFC 9449): the token is bound to a key this application holds, and every request carries a proof signed with it.",
+            List.of(
+                "`DPoPBinding.generate()` creates a P-256 key pair. Pass it to `clientCredentialsAccess(scope, binding)`: the library signs the token request, answers Salesforce's nonce challenge, and throws `DPoPException` if the token that comes back is not DPoP-bound.",
+                "`getApi(token, instanceUrl, binding)` builds a `Salesforce` that sends `Authorization: DPoP` and a new proof on every request, and never a Bearer header. When Salesforce rejects a proof because the nonce is stale, the library gets a new nonce and retries once.",
+                "This example keeps the key in memory, one per application. The library stores nothing: keeping a key, token or nonce between runs is up to you. `/token` shows the key's thumbprint, which identifies it without revealing it."),
+            List.of(
+                "Use the binding that the token was issued to. A Bearer call with a DPoP-bound token looks like an expired session (`INVALID_SESSION_ID`), which would send a refresh-on-401 loop the wrong way.",
+                "DPoP needs a My Domain URL, and the app must be set to require it. A different app from the plain example is needed, because a DPoP-requiring app refuses plain Bearer requests.",
+                "Treat the private key like a client secret: never log it or return it. `DPoPBinding.toString()` never shows key material.",
+                "Same safety switch as the plain example: off unless `QUICKSTART_ENABLE_CLIENT_CREDENTIALS=true` and `SF_DPOP_CLIENT_ID` / `SF_DPOP_CLIENT_SECRET` are set."),
+            List.of(
+                new Ref(DPOP, "token", "Get a DPoP-bound token"),
+                new Ref(DPOP, "api", "Build a client that signs every request"),
+                new Ref(DPOP, "call", "Run a call, replacing a rejected token")),
+            "https://www.rfc-editor.org/rfc/rfc9449"),
+        new Example(
+            "dpop-spring",
+            "Client credentials with DPoP, using Spring Security",
+            "The DPoP example again, with Spring Security's authorized client manager getting and keeping the token. Spring Security has no client-side DPoP, so the library adds it.",
+            List.of(
+                "Register the client as usual (`client_credentials`, `client_secret_post`, the My Domain token URI) and build an `OAuth2AuthorizedClientManager`. The one change is the provider's token response client: `DPoPClientCredentialsTokenResponseClient` signs the token request with the registration's key, answers Salesforce's nonce challenge, and throws `DPoPException` if the token is not DPoP-bound.",
+                "`manager.authorize(...)` sends a token request only when there is no unexpired token, so there is no token field to keep. `SalesforceDPoP.api(authorizedClient)` then builds a `Salesforce` that sends `Authorization: DPoP` and a new proof on every request, and never a Bearer header.",
+                "Share one `DPoPBindings` and one nonce store between the two classes: the token is bound to the registration's key, and the first REST call reuses the nonce the token endpoint issued. When a nonce is stale the library gets a new one and retries once."),
+            List.of(
+                "Spring Security's authorized client drops the token response's `instance_url`, so `api(client)` uses the origin of the token URI, which is the My Domain URL. Pass the instance URL as a second argument if yours differs.",
+                "`InMemoryDPoPBindings` keeps one key per registration in memory: a restart means a new key and a new token. That is fine for client credentials; implement `DPoPBindings` to keep keys elsewhere.",
+                "`spring-security-oauth2-client` is an optional dependency of the library, built against Spring Security 7.0 and tested against 7.2. This app brings its own.",
+                "Same app and safety switch as the native DPoP example: off unless `QUICKSTART_ENABLE_CLIENT_CREDENTIALS=true` and `SF_DPOP_CLIENT_ID` / `SF_DPOP_CLIENT_SECRET` are set."),
+            List.of(
+                new Ref(
+                    DPOP_SPRING,
+                    "registration",
+                    "Register the Salesforce app as a Spring Security client"),
+                new Ref(DPOP_SPRING, "manager", "Give the manager the DPoP token response client"),
+                new Ref(
+                    DPOP_SPRING, "token", "Get the authorized client (a token only when needed)"),
+                new Ref(DPOP_SPRING, "api", "Build a client that signs every request"),
+                new Ref(DPOP_SPRING, "call", "Run a call, replacing a rejected token")),
+            "https://www.rfc-editor.org/rfc/rfc9449"),
+        new Example(
+            "dpop-code",
+            "Log in with DPoP and keep the session refreshed",
+            "The authorization code flow for an app that requires DPoP: the key is made at login, the refresh token is rotated on every refresh, and logout revokes the session with a signed proof.",
+            List.of(
+                "Salesforce wants the key's thumbprint on the authorize request (`dpop_jkt`), so `login` makes the `DPoPBinding` first and keeps it in the server-side session beside `state` and the PKCE verifier. PKCE is required. The key never goes into a cookie, a URL or a response.",
+                "`exchangeForAccess(code, redirectUri, verifier, binding)` signs the code exchange, answers Salesforce's nonce challenge, and throws `DPoPException` if the token is not DPoP-bound. The refresh token and the key are then saved through a `DPoPRefreshStore`.",
+                "Salesforce rotates the refresh token on every refresh, and replaying an old one revokes the whole family. `DPoPRefreshCoordinator.refresh(key)` therefore runs refreshes for one key one after the other and saves the new refresh token before it returns the new access token. When the refresh token no longer works (expired, revoked or replayed: Salesforce does not say which) it throws `DPoPReauthorizationRequiredException` and the user logs in again.",
+                "Logout calls `revokeToken(refreshToken, binding)`: revoke needs a proof too, and the plain `revokeToken(token)` would leave a DPoP session alive."),
+            List.of(
+                "The store here keeps the credential in the HTTP session, as bytes, and is an example only. Keep real refresh tokens and private keys encrypted, in a database or vault, and never log them.",
+                "The coordinator's lock is per process. With several instances, add your own lock (a database row lock, for instance) around `refresh`.",
+                "If `save` fails after a refresh, `RotatedTokenNotPersistedException` carries the new grant, the only copy of the new refresh token. This example cannot recover it and asks the user to log in again.",
+                "Needs the DPoP app with this callback URL, the `refresh_token` scope, PKCE required and refresh token rotation. A DPoP login needs a My Domain URL."),
+            List.of(
+                new Ref(DPOP_CODE, "login", "Make the key and send the user to Salesforce"),
+                new Ref(
+                    DPOP_CODE,
+                    "complete",
+                    "Exchange the code with the key, then save the credential"),
+                new Ref(DPOP_CODE, "call", "Run a call, refreshing through the coordinator"),
+                new Ref(DPOP_CODE, "logout", "Revoke with a signed proof")),
+            "https://www.rfc-editor.org/rfc/rfc9449"),
+        new Example(
+            "dpop-spring-code",
+            "Log in with DPoP through Spring Security",
+            "The same DPoP login as above, but Spring Security runs the redirect, the code exchange and the refresh; the library supplies the DPoP parts.",
+            List.of(
+                "Spring Security has no client-side DPoP, so three pieces come from the library. `DPoPAuthorizationRequestCustomizer` makes a new key for each login, adds `dpop_jkt` and keeps the key in the authorization request, which lives in the server-side session. `DPoPAuthorizationCodeTokenResponseClient` signs the code exchange with that key. `DPoPRefreshTokenTokenResponseClient` signs each refresh.",
+                "Spring's refresh request does not say which user it is for, so the key is found by refresh token, through a `DPoPTokenBindings` that you implement over your own store. The refresh client takes a lock per token, moves the key to the rotated token and forgets it when Salesforce reports `invalid_grant`.",
+                "This uses `oauth2Client`, not `oauth2Login`: `oauth2Login` calls Salesforce's userinfo endpoint with a plain Bearer header, which a DPoP-bound token refuses. The name and photo in the header come from a signed API call instead.",
+                "`SalesforceDPoP.userApi(client, tokenBindings)` builds the `Salesforce` for the authorized client. Logout revokes the refresh token with a signed proof."),
+            List.of(
+                "Spring Security takes one token response client per grant, so the beans here send this registration to the DPoP clients and every other registration to Spring's own.",
+                "The key store here is in memory, so a restart means logging in again. Keep real keys and refresh tokens encrypted and never log them.",
+                "Spring saves the refreshed client after the refresh returns, so a crash in between can lose the rotated refresh token. The native flow above saves first and avoids that.",
+                "Refreshes of one token are serialized in this process only. With several instances add your own lock."),
+            List.of(
+                new Ref(
+                    SECURITY_CONFIG, "securityFilterChain", "Key per login, and the DPoP clients"),
+                new Ref(DPOP_SPRING_CONFIG, "codeTokenClient", "Exchange the code with the key"),
+                new Ref(DPOP_SPRING_CONFIG, "refreshTokenClient", "Refresh with the key"),
+                new Ref(DPOP_SPRING_CONFIG, "authorizedClientManager", "Refresh when expired"),
+                new Ref(DPOP_SPRING_LOGIN, "api", "Build a client that signs every request"),
+                new Ref(DPOP_SPRING_LOGIN, "logout", "Revoke with a signed proof")),
+            "https://www.rfc-editor.org/rfc/rfc9449"),
         new Example(
             "canvas",
             "Receive a Salesforce Canvas app request",
