@@ -247,3 +247,13 @@ Open `/dpop-code/login`; then `/dpop-code/token` and every example under "Try th
 - The key is made at login (Salesforce wants its thumbprint as `dpop_jkt` on the authorize request) and is kept in the server-side session with `state` and the PKCE verifier, never in a cookie or URL.
 - Salesforce rotates the refresh token on every refresh. `DPoPRefreshCoordinator` saves the new one before the new access token is used. The store in this example keeps the credential in the HTTP session and is for demonstration only; encrypt and persist yours.
 - If the refresh token stops working (expired, revoked or replayed: Salesforce does not say which) the user has to log in again.
+
+## DPoP with a login through Spring Security (`/dpop-spring-code/**`)
+
+The same DPoP app and login, run by Spring Security's `oauth2Client` with the library's DPoP token clients. The app needs one more callback URL: `http://localhost:8080/dpop-spring-code/callback`.
+
+Click **Log in** on the "DPoP login with Spring Security" card (or open `/oauth2/authorization/salesforce-dpop-code`); then choose `/dpop-spring-code` as the prefix under "Try the API". Writes stay behind `quickstart.enable-writes`. **Log out** revokes with a signed proof.
+
+- It is `oauth2Client`, not `oauth2Login`: `oauth2Login` calls Salesforce's userinfo with a plain Bearer header, which a DPoP-bound token refuses. The header's name and photo come from a signed API call.
+- Spring's refresh request does not say which user it is for, so the key is found by refresh token (`DPoPTokenBindings`, in memory here). Spring takes one token response client per grant, so `DPoPSpringLoginConfig` routes the DPoP registration to the library's clients and every other registration to Spring's.
+- Spring saves the refreshed client after the refresh returns, so a crash in between can lose the rotated refresh token. The native flow above saves first.

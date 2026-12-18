@@ -28,6 +28,9 @@ final class ExampleCatalog {
   private static final String DPOP = "DPoPClientCredentialsApi.java";
   private static final String DPOP_SPRING = "DPoPSpringSecurityApi.java";
   private static final String DPOP_CODE = "DPoPAuthorizationCodeApi.java";
+  private static final String DPOP_SPRING_CONFIG = "DPoPSpringLoginConfig.java";
+  private static final String DPOP_SPRING_LOGIN = "DPoPSpringLogin.java";
+  private static final String SECURITY_CONFIG = "SecurityConfig.java";
   private static final String REST =
       "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/";
 
@@ -323,6 +326,29 @@ final class ExampleCatalog {
                     "Exchange the code with the key, then save the credential"),
                 new Ref(DPOP_CODE, "call", "Run a call, refreshing through the coordinator"),
                 new Ref(DPOP_CODE, "logout", "Revoke with a signed proof")),
+            "https://www.rfc-editor.org/rfc/rfc9449"),
+        new Example(
+            "dpop-spring-code",
+            "Log in with DPoP through Spring Security",
+            "The same DPoP login as above, but Spring Security runs the redirect, the code exchange and the refresh; the library supplies the DPoP parts.",
+            List.of(
+                "Spring Security has no client-side DPoP, so three pieces come from the library. `DPoPAuthorizationRequestCustomizer` makes a new key for each login, adds `dpop_jkt` and keeps the key in the authorization request, which lives in the server-side session. `DPoPAuthorizationCodeTokenResponseClient` signs the code exchange with that key. `DPoPRefreshTokenTokenResponseClient` signs each refresh.",
+                "Spring's refresh request does not say which user it is for, so the key is found by refresh token, through a `DPoPTokenBindings` that you implement over your own store. The refresh client takes a lock per token, moves the key to the rotated token and forgets it when Salesforce reports `invalid_grant`.",
+                "This uses `oauth2Client`, not `oauth2Login`: `oauth2Login` calls Salesforce's userinfo endpoint with a plain Bearer header, which a DPoP-bound token refuses. The name and photo in the header come from a signed API call instead.",
+                "`SalesforceDPoP.userApi(client, tokenBindings)` builds the `Salesforce` for the authorized client. Logout revokes the refresh token with a signed proof."),
+            List.of(
+                "Spring Security takes one token response client per grant, so the beans here send this registration to the DPoP clients and every other registration to Spring's own.",
+                "The key store here is in memory, so a restart means logging in again. Keep real keys and refresh tokens encrypted and never log them.",
+                "Spring saves the refreshed client after the refresh returns, so a crash in between can lose the rotated refresh token. The native flow above saves first and avoids that.",
+                "Refreshes of one token are serialized in this process only. With several instances add your own lock."),
+            List.of(
+                new Ref(
+                    SECURITY_CONFIG, "securityFilterChain", "Key per login, and the DPoP clients"),
+                new Ref(DPOP_SPRING_CONFIG, "codeTokenClient", "Exchange the code with the key"),
+                new Ref(DPOP_SPRING_CONFIG, "refreshTokenClient", "Refresh with the key"),
+                new Ref(DPOP_SPRING_CONFIG, "authorizedClientManager", "Refresh when expired"),
+                new Ref(DPOP_SPRING_LOGIN, "api", "Build a client that signs every request"),
+                new Ref(DPOP_SPRING_LOGIN, "logout", "Revoke with a signed proof")),
             "https://www.rfc-editor.org/rfc/rfc9449"),
         new Example(
             "canvas",

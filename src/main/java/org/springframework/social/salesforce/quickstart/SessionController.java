@@ -44,10 +44,12 @@ public class SessionController {
   private final PhotoProxy photos;
   private final OAuth2AuthorizedClientRepository authorizedClients;
   private final DPoPAuthorizationCodeApi dpopApi;
+  private final DPoPSpringLogin dpopSpring;
 
   public SessionController(
       PhotoProxy photos,
       DPoPAuthorizationCodeApi dpopApi,
+      DPoPSpringLogin dpopSpring,
       OAuth2AuthorizedClientRepository authorizedClients,
       @Value("${spring.application.name}") String appName,
       @Value("${quickstart.salesforce.login-url}") String loginUrl,
@@ -62,6 +64,7 @@ public class SessionController {
       @Value("${quickstart.dpop.client-id}") String dpopClientId) {
     this.photos = photos;
     this.dpopApi = dpopApi;
+    this.dpopSpring = dpopSpring;
     this.authorizedClients = authorizedClients;
     config.put("appName", appName);
     config.put("loginUrl", loginUrl);
@@ -94,6 +97,11 @@ public class SessionController {
       out.put("flow", "spring-salesforce");
       out.put("name", name != null ? name.toString() : "Salesforce user");
       out.put("hasPhoto", session.getAttribute(SpringSalesforceController.PHOTO) != null);
+    } else if (dpopSpring.loggedIn(request)) {
+      String name = dpopSpring.name(request);
+      out.put("flow", "dpop-spring-code");
+      out.put("name", name != null ? name : "Salesforce user");
+      out.put("hasPhoto", dpopSpring.hasPhoto(request));
     } else if (dpopApi.loggedIn(session)) {
       Object name = session.getAttribute(DPoPAuthorizationCodeApi.NAME);
       out.put("flow", "dpop-code");
@@ -124,6 +132,8 @@ public class SessionController {
             instanceof SpringSalesforceController.Tokens t) {
       url = (String) session.getAttribute(SpringSalesforceController.PHOTO);
       token = t.accessToken();
+    } else if (dpopSpring.loggedIn(request)) {
+      return image(dpopSpring.photo(request, photos));
     } else if (dpopApi.loggedIn(session)) {
       PhotoProxy.Image signed = dpopApi.photo(session, photos);
       return signed == null
@@ -143,6 +153,15 @@ public class SessionController {
         .contentType(image.type())
         .cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
         .body(image.bytes());
+  }
+
+  private static ResponseEntity<byte[]> image(PhotoProxy.Image image) {
+    return image == null
+        ? ResponseEntity.notFound().build()
+        : ResponseEntity.ok()
+            .contentType(image.type())
+            .cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
+            .body(image.bytes());
   }
 
   /** The small photo URL from the userinfo {@code photos} attribute. */

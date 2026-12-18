@@ -114,11 +114,21 @@
         <button id="dpop-code-logout">Log out (signed revoke)</button>
       </div>
     </div>
+    <div class="card">
+      <h3>DPoP login with Spring Security</h3>
+      <p>The same DPoP app, logged in with Spring Security's <code>oauth2Client</code> and the library's DPoP token clients. Needs the extra callback URL <code>/dpop-spring-code/callback</code>.</p>
+      <div class="actions"><a class="btn" href="/oauth2/authorization/salesforce-dpop-code">Log in</a> <button class="java" data-ex="dpop-spring-code">Show Java</button></div>
+      <div class="more">
+        <a data-abs="/dpop-spring-code/token" href="#">Token info</a>
+        <a data-abs="/dpop-spring-code/limits" href="#">Limits</a>
+        <button id="dpop-spring-code-logout">Log out (signed revoke)</button>
+      </div>
+    </div>
   </div>
 
   <h2 class="section">Try the API</h2>
   <p>Use the prefix of the flow you logged in with:
-    <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option><option value="/dpop-code">/dpop-code</option></select>
+    <select id="flow"><option value="/spring-salesforce">/spring-salesforce</option><option value="/spring-security">/spring-security</option><option value="/dpop-code">/dpop-code</option><option value="/dpop-spring-code">/dpop-spring-code</option></select>
 </p>
   <table>
     <tr><th>Path</th><th>Library feature</th><th>Java</th></tr>
@@ -183,7 +193,7 @@
   const out = document.getElementById('out');
   // After a login we are redirected here with ?flow=<prefix>
   const loggedInFlow = new URLSearchParams(location.search).get('flow');
-  if (['spring-salesforce', 'spring-security', 'dpop-code'].includes(loggedInFlow)) {
+  if (['spring-salesforce', 'spring-security', 'dpop-code', 'dpop-spring-code'].includes(loggedInFlow)) {
     document.getElementById('flow').value = '/' + loggedInFlow;
     const status = document.getElementById('status');
     status.textContent = 'Logged in via /' + loggedInFlow + '. Pick an example below.';
@@ -328,13 +338,17 @@
   document.getElementById('logout').addEventListener('click', () => {
     // Each flow has its own endpoint; Spring Security uses its own /logout
     const current = sessionFlow || flow().slice(1);
-    const url = current === 'spring-security' ? '/logout' : current === 'dpop-code' ? '/dpop-code/logout' : '/spring-salesforce/logout';
+    const url = current === 'spring-security' ? '/logout' : '/' + current + '/logout';
     fetch(url, { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
       .then(() => { location.href = '/'; });
   });
   document.getElementById('dpop-code-logout').addEventListener('click', () => {
     fetch('/dpop-code/logout', { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
       .then(r => r.json()).then(() => { location.href = '/'; });
+  });
+  document.getElementById('dpop-spring-code-logout').addEventListener('click', () => {
+    fetch('/dpop-spring-code/logout', { method: 'POST', headers: { 'X-XSRF-TOKEN': xsrf() } })
+      .then(() => { location.href = '/'; });
   });
   document.getElementById('write').addEventListener('click', () => {
     fetch(flow() + '/demo/account-lifecycle', {
