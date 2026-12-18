@@ -108,7 +108,7 @@ Server-to-server: the app asks Salesforce for a token with its own key and secre
 | Prefix | Token | Needs |
 |---|---|---|
 | `/client-credentials/**` | plain Bearer | an app with the client credentials flow enabled and a run-as user |
-| `/dpop/**` | DPoP-bound ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)) | an app that **requires DPoP**; needs Spring Salesforce 3.1.1 or later |
+| `/dpop/**` | DPoP-bound ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)) | an app that **requires DPoP**; needs Spring Salesforce 3.2.0 or later |
 | `/dpop-spring/**` | DPoP-bound, through Spring Security's `OAuth2AuthorizedClientManager` | the same DPoP app as `/dpop/**` |
 
 Each has `/token` (type, scope, instance URL, and for DPoP the key's thumbprint; never the token), `/limits`, `/versions` and `/query`. They need **two different Salesforce apps**: an app that requires DPoP refuses plain Bearer requests. Both flows need your My Domain as `SF_LOGIN_URL`, because the client credentials flow is not available on `login.salesforce.com`.
