@@ -16,6 +16,8 @@ package org.springframework.social.salesforce.quickstart;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,9 +49,23 @@ public class DPoPSpringLoginController {
     this.examples = examples;
   }
 
-  /** Where Salesforce sends the user back; Spring Security has already finished the exchange. */
+  /**
+   * Where Salesforce sends the user back. Spring Security has already tried the code exchange; when
+   * it failed (or the user refused) it sends the browser here with {@code error} parameters, so a
+   * failed login must not be reported as a success.
+   */
   @GetMapping("/callback")
-  public void callback(HttpServletResponse response) throws IOException {
+  public void callback(HttpServletRequest request, HttpServletResponse response)
+      throws IOException {
+    String error = request.getParameter("error");
+    if (error != null) {
+      String detail = request.getParameter("error_description");
+      response.sendRedirect(
+          "/?login_error="
+              + URLEncoder.encode(
+                  detail == null ? error : error + ": " + detail, StandardCharsets.UTF_8));
+      return;
+    }
     response.sendRedirect("/?flow=dpop-spring-code");
   }
 

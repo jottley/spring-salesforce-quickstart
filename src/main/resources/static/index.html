@@ -199,6 +199,12 @@
     status.textContent = 'Logged in via /' + loggedInFlow + '. Pick an example below.';
     status.hidden = false;
   }
+  const loginError = new URLSearchParams(location.search).get('login_error');
+  if (loginError) {
+    const status = document.getElementById('status');
+    status.textContent = 'Login failed: ' + loginError;
+    status.hidden = false;
+  }
   const xsrf = () => {
     const t = (document.cookie.match(/XSRF-TOKEN=([^;]+)/) || [])[1];
     return t ? decodeURIComponent(t) : '';
