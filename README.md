@@ -77,6 +77,18 @@ mvn spring-boot:run
 # or: java -jar target/spring-salesforce-quickstart-*.jar
 ```
 
+**Or use a properties file.** Every variable above can also be set in a properties file, under the same name, because the placeholders in `application.properties` resolve from Spring's whole environment. Create `config/application.properties` next to where you run the app (Spring Boot reads it automatically and it overrides the bundled file):
+
+```properties
+SF_CLIENT_ID=<consumer key>
+SF_CLIENT_SECRET=<consumer secret>
+SF_LOGIN_URL=https://mydomain.my.salesforce.com
+SF_DPOP_CLIENT_ID=<consumer key of the DPoP app>
+SF_DPOP_CLIENT_SECRET=<consumer secret>
+```
+
+`config/` is in `.gitignore`, so it is not committed; keep secrets out of any file that is. An environment variable wins over the file, so you can mix the two.
+
 **Login host:** set `SF_LOGIN_URL` to your My Domain if Salesforce answers `invalid_client_id`, which new External Client Apps often do on the generic host. Sandboxes use `https://test.salesforce.com`.
 
 **PKCE:** Flow 1 uses the library's `Pkce` helper and keeps the verifier in the session. Flow 2 enables Spring Security's PKCE customizer.
