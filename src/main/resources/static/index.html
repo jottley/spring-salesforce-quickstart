@@ -210,7 +210,13 @@
     return t ? decodeURIComponent(t) : '';
   };
   const flow = () => document.getElementById('flow').value;
+  // A redirect means "not logged in": Spring Security sends the browser to a login page or to
+  // Salesforce, which a script cannot follow across origins, so do not follow it at all.
+  const call = (url, options) => fetch(url, Object.assign({ redirect: 'manual' }, options))
+    .then(show)
+    .catch(() => { out.textContent = 'The request failed. Is the app still running?'; });
   const show = async (res) => {
+    if (res.type === 'opaqueredirect') { out.textContent = 'Not logged in. Use a Log in link above.'; return; }
     const text = await res.text();
     out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     if (res.redirected && res.url.includes('/login')) { out.textContent = 'Not logged in. Use a Log in link above.'; return; }
@@ -219,11 +225,11 @@
   };
   document.querySelectorAll('a[data-p]').forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
-    fetch(flow() + a.dataset.p, { headers: { Accept: 'application/json' } }).then(show);
+    call(flow() + a.dataset.p, { headers: { Accept: 'application/json' } });
   }));
   document.querySelectorAll('a[data-abs]').forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
-    fetch(a.dataset.abs, { headers: { Accept: 'application/json' } }).then(show);
+    call(a.dataset.abs, { headers: { Accept: 'application/json' } });
   }));
 
   // ---- tabs ------------------------------------------------------------------------------------
