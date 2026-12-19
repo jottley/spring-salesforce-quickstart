@@ -251,7 +251,11 @@ public class SpringSalesforceController {
       AccessGrant refreshed = provider.getOAuth2Client().refreshAccess(tokens.refreshToken());
       String instanceUrl =
           refreshed.getInstanceUrl() != null ? refreshed.getInstanceUrl() : tokens.instanceUrl();
-      tokens = new Tokens(refreshed.getAccessToken(), tokens.refreshToken(), instanceUrl);
+      // With refresh token rotation the response carries a new refresh token and the old one stops
+      // working, so keep the new one (the old one stays when Salesforce sends none)
+      String refreshToken =
+          refreshed.getRefreshToken() != null ? refreshed.getRefreshToken() : tokens.refreshToken();
+      tokens = new Tokens(refreshed.getAccessToken(), refreshToken, instanceUrl);
       session.setAttribute(TOKENS, tokens);
       return action.apply(api(tokens));
     }

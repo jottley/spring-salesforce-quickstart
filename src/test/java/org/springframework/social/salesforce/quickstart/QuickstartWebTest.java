@@ -37,6 +37,8 @@ import org.springframework.web.server.ResponseStatusException;
     properties = {
       "SF_CLIENT_ID=test-key",
       "SF_CLIENT_SECRET=test-secret",
+      // Configured, so the DPoP login answers 401 (not logged in) instead of 503 (switched off)
+      "quickstart.dpop.client-id=test-dpop-key",
       // Pinned so a developer's own SF_LOGIN_URL / QUICKSTART_ENABLE_WRITES cannot change the
       // results
       "quickstart.salesforce.login-url=https://login.salesforce.com",
@@ -89,6 +91,85 @@ class QuickstartWebTest {
   void homePageShowsLoginLinksAndExamples() throws Exception {
     String html = mvc.perform(get("/index.html")).andReturn().getResponse().getContentAsString();
     assertThat(html).contains("/spring-salesforce/login", "/spring-security/me", "flow");
+  }
+
+  @Test
+  void theDPoPSpringLoginSendsTheKeyThumbprintAndPkce() throws Exception {
+    MvcResult result =
+        mvc.perform(get("/oauth2/authorization/salesforce-dpop-code"))
+            .andExpect(status().is3xxRedirection())
+            .andReturn();
+    String location = result.getResponse().getRedirectedUrl();
+    assertThat(location).contains("/services/oauth2/authorize");
+    assertThat(location).contains("dpop_jkt=").contains("code_challenge=").contains("S256");
+    // Only the thumbprint is sent; the key stays in the session
+    assertThat(location).doesNotContain("private");
+    assertThat(location).contains("redirect_uri=http://localhost/dpop-spring-code/callback");
+  }
+
+  @Test
+  void thePlainLoginIsNotMadeDPoP() throws Exception {
+    MvcResult result =
+        mvc.perform(get("/oauth2/authorization/salesforce"))
+            .andExpect(status().is3xxRedirection())
+            .andReturn();
+    assertThat(result.getResponse().getRedirectedUrl()).doesNotContain("dpop_jkt");
+  }
+
+  @Test
+  void everyExampleIsAlsoAvailableForTheDPoPSpringLogin() throws Exception {
+    for (String path :
+        new String[] {
+          "/token",
+          "/me",
+          "/profile",
+          "/versions",
+          "/sobjects",
+          "/sobjects/Account",
+          "/query",
+          "/query/all-pages",
+          "/search?q=a",
+          "/recent",
+          "/limits",
+          "/communities",
+          "/apex"
+        }) {
+      // Not logged in: Spring Security starts the authorization code flow
+      MvcResult result =
+          mvc.perform(get("/dpop-spring-code" + path))
+              .andExpect(status().is3xxRedirection())
+              .andReturn();
+      assertThat(result.getResponse().getRedirectedUrl())
+          .as(path)
+          .contains("/services/oauth2/authorize")
+          .contains("dpop_jkt=");
+    }
+  }
+
+  @Test
+  void theDPoPSpringWritesStayBehindLogin() throws Exception {
+    mvc.perform(post("/dpop-spring-code/demo/account-lifecycle").with(csrf()))
+        .andExpect(status().is3xxRedirection());
+  }
+
+  @Test
+  void everyExampleIsAlsoAvailableForTheDPoPLogin() throws Exception {
+    // Not logged in: a mapping that exists answers 401, a missing one 404
+    for (String path :
+        new String[] {
+          "/me", "/profile", "/versions", "/sobjects", "/sobjects/Account", "/query",
+          "/query/all-pages", "/search?q=acme", "/recent", "/limits", "/communities", "/apex"
+        }) {
+      mvc.perform(get("/dpop-code" + path)).andExpect(status().isUnauthorized());
+    }
+  }
+
+  @Test
+  void dpopWritesStayBehindTheSwitch() throws Exception {
+    // Without a login there is nothing to write with; with one, accountLifecycle itself refuses
+    // unless quickstart.enable-writes=true (see SalesforceExamplesTest)
+    mvc.perform(post("/dpop-code/demo/account-lifecycle").with(csrf()))
+        .andExpect(status().isUnauthorized());
   }
 
   @Test

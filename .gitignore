@@ -13,3 +13,5 @@ buildNumber.properties
 .sts4-cache/
 .vscode/
 *.env
+# Local settings with secrets (see the README)
+config/
