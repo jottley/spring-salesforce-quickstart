@@ -13,12 +13,16 @@
  */
 package org.springframework.social.salesforce.quickstart;
 
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.salesforce.connect.SalesforceServiceProvider;
+import org.springframework.salesforce.security.DPoPAuthorizationRequestCustomizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
@@ -78,12 +82,18 @@ public class SecurityConfig {
       HttpSecurity http,
       ClientRegistrationRepository clients,
       OAuth2AuthorizedClientRepository authorizedClients,
-      SalesforceServiceProvider provider)
+      SalesforceServiceProvider provider,
+      OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> codeTokenClient)
       throws Exception {
     // Spring Security only sends PKCE for public clients by default; Salesforce External Client
     // Apps require it even though we also authenticate with a client secret.
     var resolver = new DefaultOAuth2AuthorizationRequestResolver(clients, "/oauth2/authorization");
-    resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+    // The DPoP registration also gets a key per login and sends its thumbprint as dpop_jkt
+    resolver.setAuthorizationRequestCustomizer(
+        OAuth2AuthorizationRequestCustomizers.withPkce()
+            .andThen(
+                new DPoPAuthorizationRequestCustomizer(
+                    Set.of(DPoPSpringLoginConfig.REGISTRATION_ID))));
 
     http.authorizeHttpRequests(
             authz ->
@@ -96,8 +106,18 @@ public class SecurityConfig {
             login ->
                 login
                     .authorizationEndpoint(a -> a.authorizationRequestResolver(resolver))
+                    .tokenEndpoint(t -> t.accessTokenResponseClient(codeTokenClient))
                     // Land on the home page so the other examples are one click away
                     .defaultSuccessUrl("/?flow=spring-security", true))
+        // The DPoP registration uses oauth2Client, not oauth2Login: login would call userinfo with
+        // a plain Bearer header, which a DPoP-bound token refuses
+        .oauth2Client(
+            client ->
+                client.authorizationCodeGrant(
+                    grant ->
+                        grant
+                            .authorizationRequestResolver(resolver)
+                            .accessTokenResponseClient(codeTokenClient)))
         .logout(
             logout ->
                 logout

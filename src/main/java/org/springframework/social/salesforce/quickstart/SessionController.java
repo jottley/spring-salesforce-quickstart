@@ -43,9 +43,13 @@ public class SessionController {
   private final Map<String, Object> config = new LinkedHashMap<>();
   private final PhotoProxy photos;
   private final OAuth2AuthorizedClientRepository authorizedClients;
+  private final DPoPAuthorizationCodeApi dpopApi;
+  private final DPoPSpringLogin dpopSpring;
 
   public SessionController(
       PhotoProxy photos,
+      DPoPAuthorizationCodeApi dpopApi,
+      DPoPSpringLogin dpopSpring,
       OAuth2AuthorizedClientRepository authorizedClients,
       @Value("${spring.application.name}") String appName,
       @Value("${quickstart.salesforce.login-url}") String loginUrl,
@@ -54,8 +58,13 @@ public class SessionController {
       @Value("${spring.security.oauth2.client.registration.salesforce.scope}") String scope,
       @Value("${quickstart.enable-writes}") boolean writes,
       @Value("${quickstart.apex-path:}") String apexPath,
-      @Value("${quickstart.canvas.consumer-secret:}") String canvasSecret) {
+      @Value("${quickstart.canvas.consumer-secret:}") String canvasSecret,
+      @Value("${quickstart.client-credentials.enabled}") boolean ccEnabled,
+      @Value("${quickstart.client-credentials.client-id}") String ccClientId,
+      @Value("${quickstart.dpop.client-id}") String dpopClientId) {
     this.photos = photos;
+    this.dpopApi = dpopApi;
+    this.dpopSpring = dpopSpring;
     this.authorizedClients = authorizedClients;
     config.put("appName", appName);
     config.put("loginUrl", loginUrl);
@@ -67,6 +76,9 @@ public class SessionController {
     config.put("writesEnabled", writes);
     config.put("apexPath", apexPath);
     config.put("canvasConfigured", !canvasSecret.isBlank());
+    config.put("clientCredentialsEnabled", ccEnabled);
+    config.put("clientCredentialsConfigured", !ccClientId.isBlank());
+    config.put("dpopConfigured", !dpopClientId.isBlank());
     config.put("readme", README);
   }
 
@@ -85,6 +97,16 @@ public class SessionController {
       out.put("flow", "spring-salesforce");
       out.put("name", name != null ? name.toString() : "Salesforce user");
       out.put("hasPhoto", session.getAttribute(SpringSalesforceController.PHOTO) != null);
+    } else if (dpopSpring.loggedIn(request)) {
+      String name = dpopSpring.name(request);
+      out.put("flow", "dpop-spring-code");
+      out.put("name", name != null ? name : "Salesforce user");
+      out.put("hasPhoto", dpopSpring.hasPhoto(request));
+    } else if (dpopApi.loggedIn(session)) {
+      Object name = session.getAttribute(DPoPAuthorizationCodeApi.NAME);
+      out.put("flow", "dpop-code");
+      out.put("name", name != null ? name.toString() : "Salesforce user");
+      out.put("hasPhoto", session.getAttribute(DPoPAuthorizationCodeApi.PHOTO) != null);
     }
     out.put("loggedIn", out.containsKey("flow"));
     out.put("config", config);
@@ -110,6 +132,16 @@ public class SessionController {
             instanceof SpringSalesforceController.Tokens t) {
       url = (String) session.getAttribute(SpringSalesforceController.PHOTO);
       token = t.accessToken();
+    } else if (dpopSpring.loggedIn(request)) {
+      return image(dpopSpring.photo(request, photos));
+    } else if (dpopApi.loggedIn(session)) {
+      PhotoProxy.Image signed = dpopApi.photo(session, photos);
+      return signed == null
+          ? ResponseEntity.notFound().build()
+          : ResponseEntity.ok()
+              .contentType(signed.type())
+              .cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
+              .body(signed.bytes());
     } else {
       return ResponseEntity.notFound().build();
     }
@@ -121,6 +153,15 @@ public class SessionController {
         .contentType(image.type())
         .cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
         .body(image.bytes());
+  }
+
+  private static ResponseEntity<byte[]> image(PhotoProxy.Image image) {
+    return image == null
+        ? ResponseEntity.notFound().build()
+        : ResponseEntity.ok()
+            .contentType(image.type())
+            .cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(5)).cachePrivate())
+            .body(image.bytes());
   }
 
   /** The small photo URL from the userinfo {@code photos} attribute. */
